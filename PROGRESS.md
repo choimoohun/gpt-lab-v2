@@ -75,9 +75,9 @@ flowchart TB
 
 ## Day 2 — 글을 BPE 토큰으로 바꾸기
 
-- [ ] **개념 학습:** [2장 학습 노트](study/02-text-data.md)의 토큰·ID·BPE(2.1~2.5)를 보고, 병합 규칙이 무엇을 배우는지 설명한다.
-- [ ] **노트북 미리보기:** Day 2의 작은 문자열과 예상 병합 결과를 읽는다. 병합 함수를 호출하는 셀은 구현 뒤에 실행한다.
-- [ ] **코드 구현:** [`src/bpe.py`](src/bpe.py)의 `get_pair_counts`, `merge_pair`, `BPETokenizer.train` 병합 루프를 작성한다.
+- [x] **개념 학습:** [2장 학습 노트](study/02-text-data.md)의 토큰·ID·BPE(2.1~2.5)를 보고, 병합 규칙이 무엇을 배우는지 설명한다.
+- [x] **노트북 미리보기:** Day 2의 작은 문자열과 예상 병합 결과를 읽는다. 병합 함수를 호출하는 셀은 구현 뒤에 실행한다.
+- [x] **코드 구현:** [`src/bpe.py`](src/bpe.py)의 `get_pair_counts`, `merge_pair`, `BPETokenizer.train` 병합 루프를 작성한다.
 - [ ] **검증·기록:** 노트북 결과와 `python tools/selfcheck.py --day 2`를 확인하고 [REPORT.md](REPORT.md)의 ‘핵심 구현 — BPE’에 판단·근거를 남긴다. 큰 학습 실험은 아직 필요하지 않는다.
 
 ## Day 3 — 다음 토큰을 맞히는 데이터 만들기

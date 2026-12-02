@@ -21,21 +21,20 @@ NUM_BYTES = 256
 
 def get_pair_counts(ids: list[int]) -> dict[tuple[int, int], int]:
     """
-    TODO 1 (약 3줄): 인접한 token pair가 몇 번 나오는지 셉니다.
-
     예시:
         get_pair_counts([1, 2, 1, 2, 3]) -> {(1, 2): 2, (2, 1): 1, (2, 3): 1}
         get_pair_counts([])              -> {}
-
-    힌트: zip(ids, ids[1:])를 쓰면 인접 쌍을 순회할 수 있습니다.
     """
-    raise NotImplementedError("get_pair_counts를 구현하세요.")
+    counts = {}
+    pairs = zip(ids, ids[1:])
+    for p in pairs:
+      k = counts.get(p, 0)
+      counts[p] = k + 1
 
+    return counts
 
 def merge_pair(ids: list[int], pair: tuple[int, int], new_id: int) -> list[int]:
     """
-    TODO 2 (약 7줄): ids에서 pair가 나타나는 모든 자리를 new_id 하나로 바꿉니다.
-
     예시:
         merge_pair([1, 2, 1, 2, 3], (1, 2), 99) -> [99, 99, 3]
         merge_pair([5, 5, 5],       (5, 5), 99) -> [99, 5]   # 겹쳐서 쓰지 않음
@@ -45,7 +44,19 @@ def merge_pair(ids: list[int], pair: tuple[int, int], new_id: int) -> list[int]:
     - 왼쪽부터 훑으면서 매칭되면 두 칸을 건너뜁니다. 겹쳐서 치환하면 안 됩니다.
     - 입력 리스트를 제자리에서 수정하지 말고 새 리스트를 반환하세요.
     """
-    raise NotImplementedError("merge_pair를 구현하세요.")
+
+    merged = []
+    idx = 0
+    count = len(ids)
+    while idx < count:
+        if idx + 1 < count and ids[idx] == pair[0] and ids[idx + 1] == pair[1]:
+          merged.append(new_id)
+          idx += 2
+        else:    
+          merged.append(ids[idx])
+          idx += 1
+
+    return merged
 
 
 class BPETokenizer:
@@ -76,8 +87,6 @@ class BPETokenizer:
 
     def train(self, corpus: str):
         """
-        TODO 3 (약 7줄): while 본문에서 merge 하나를 학습합니다.
-
         반복할 때마다:
           1) ids의 인접 pair 빈도를 셉니다. pair가 없으면 중단합니다.
           2) 가장 자주 나온 pair를 고릅니다. 빈도가 같으면 ID가 작은 pair를 고릅니다.
@@ -96,7 +105,21 @@ class BPETokenizer:
         self._init_special_tokens()
         ids = [b + BYTE_OFFSET for b in corpus.encode("utf-8")]
         while len(self.id_to_token) < self.vocab_size:
-            raise NotImplementedError("BPETokenizer.train의 병합 루프를 구현하세요.")
+            counts = get_pair_counts(ids)
+            if not counts:
+                break
+            
+            pair = max(counts, key=lambda p: (counts[p], -p[0], -p[1]))
+            if counts[pair] < 2:
+                break
+            
+            new_id = len(self.id_to_token)
+            new_bytes = self.id_to_token[pair[0]] + self.id_to_token[pair[1]]
+
+            ids = merge_pair(ids, pair, new_id)
+            self.merges.append(pair)
+            self.id_to_token[new_id] = new_bytes
+            self.token_to_id[new_bytes] = new_id
         return self
 
     def save(self, path):
