@@ -214,7 +214,7 @@ flowchart LR
 
 ## 2.5 바이트 페어 인코딩 (BPE)
 > 자주 함께 나오는 조각을 반복해 병합하면 어휘가 어떻게 만들어지는가? 프로젝트의 byte-level BPE에서 병합 전·후와 복원 결과를 살핀다.
-> **Day 2 구현:** `src/bpe.py`의 병합 관련 TODO를 작성하고 작은 문자열로 확인한다.
+> </br>**Day 2 구현:** `src/bpe.py`의 병합 관련 TODO를 작성하고 작은 문자열로 확인한다.
 
 - BPE : 바이트에서 시작해서 글에서 가장 자주 붙어나오는 쌍을 하나의 새 토큰으로 합치는 일을 반복
   - 쌍 (pair) : 글의 ID 줄에서 바로 옆에 붙어 있는 토큰 두 개
@@ -264,17 +264,290 @@ flowchart LR
 ---
 
 ## 2.6 슬라이딩 윈도로 데이터 샘플링하기
-- 토큰 열에서 길이가 정해진 창을 옮기면 입력과 정답은 어떻게 만들어지는가? 두 열이 한 칸 어긋나는 이유를 써 본다.
-- **Day 3 구현:** `src/dataset.py`의 `GPTDatasetV1.__init__` TODO를 확인한다.
+> 토큰 열에서 길이가 정해진 창을 옮기면 입력과 정답은 어떻게 만들어지는가? 두 열이 한 칸 어긋나는 이유를 써 본다.
+> </br>**Day 3 구현:** `src/dataset.py`의 `GPTDatasetV1.__init__` TODO를 확인한다.
+
+- **슬라이딩 윈도** : 만들어진 ID 줄(`글 → ID 배열`)을 잘라서 (입력, 정답) 쌍으로 만드는 단계
+  - 배경 : 모델은 ID줄을 그대로 받지 않고, 고정된 길이의 조각(Smoke는 32개) 받음 → Window
+  - 원리 : 같은 길이의 창(Window)을 두 개 뜨는데, 정답 창을 입력 창보다 한 칸 뒤에서 뜨는 방식
+  - 장점 : 입력에 대한 정답이 이미 글 안에 들어 있음 → 사람이 레이블을 붙일 필요가 없음
+  ``` mermaid
+  flowchart TB
+    T[("ID 줄 9개<br/>240 185 160 270 262 156 240 295 239")]
+    I["① 시작 위치를 0으로 정하기"] --> C
+    T -.->|"읽기"| CYCLE
+    subgraph CYCLE["반복 고리: ②의 조건이 맞는 동안 계속 돈다"]
+        direction TB
+        C{"② 시작 + 4번째 토큰이<br/>ID 줄에 있나?"} -->|"예"| A["③ 시작부터 4개 = 입력"]
+        A --> B["④ 시작 + 1부터 4개 = 정답"]
+        B --> S[("⑤ 샘플 목록에 쌍 추가")]
+        S --> N["⑥ 시작 위치 += stride 4"]
+        N -.->|"다시 ②로"| C
+    end
+    C -->|"아니오"| E(["⑦ 반복 끝: 샘플 목록"])
+    E --> D["⑧ DataLoader가 배치로 묶기"]
+    classDef highlight fill:#fef3c7,stroke:#d97706,color:#78350f
+    class A,B,N highlight
+  ```
+- **stride** : 창을 얼마나 옮기는가
+  - ID 줄에서 샘플을 잘라낼 때, 다음 샘플은 시작 위치를 stride만큼 옮겨서 만듦 
+  - 따라서 샘플의 시작 위치는 0 → stride → 2×stride → ... 이렇게 변함
+  - stride가 창 길이와 같으면 창이 겹치지 않고, 더 작으면 겹침
+  - stride가 작을수록 샘플은 늘어나지만, 같은 토큰이 여러 샘플에 반복해서 들어감
+    ``` mermaid
+    block-beta
+      columns 13
+      h2["stride 2 · 샘플 5개 · 절반씩 겹침"]:13
+      t1 t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 t12 t13
+      b1["창1 t1–t4"]:4 space:9
+      space:2 b2["창2 t3–t6"]:4 space:7
+      space:4 b3["창3 t5–t8"]:4 space:5
+      space:6 b4["창4 t7–t10"]:4 space:3
+      space:8 b5["창5 t9–t12"]:4 space:1
+
+      classDef head fill:none,stroke:none,font-weight:bold
+      classDef tok fill:#F1EFE8,stroke:#888780,color:#444441
+      classDef win fill:#FAECE7,stroke:#993C1D,color:#712B13
+
+      class h2 head
+      class t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13 tok
+      class b1,b2,b3,b4,b5 win
+    ```
+    ``` mermaid
+    block-beta
+      columns 13
+      h1["stride 4 · 샘플 3개 · 겹침 없음"]:13
+      t1 t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 t12 t13
+      a1["창1 t1–t4"]:4 space:9
+      space:4 a2["창2 t5–t8"]:4 space:5
+      space:8 a3["창3 t9–t12"]:4 space:1
+
+      classDef head fill:none,stroke:none,font-weight:bold
+      classDef tok fill:#F1EFE8,stroke:#888780,color:#444441
+      classDef win fill:#E1F5EE,stroke:#0F6E56,color:#085041
+
+      class h1 head
+      class t1,t2,t3,t4,t5,t6,t7,t8,t9,t10,t11,t12,t13 tok
+      class a1,a2,a3 win
+    ```
+- 멈추는 조건 : 현재 위치에서 시작했을 때 **정답 창이 끝까지 있는지**
+  - 경계 사례 : 토큰이 정확히 창 길이뿐이라면, 정답 창을 만들 수 없어서 샘플이 0 개임.
+  - window 크기를 채우지 못해서 남은 토큰들을 버려짐.
+  - 한글 글자 하나가 창 끝에서 중간에 잘려, `decode` 결과 양 끝에 `�`가 보일 수 있음
+- **DataLoader** : 모델이 여러 샘플을 한 번에 계산할 수 있도록, `batch_size`개의 샘플을 묶어 `(B, 창 길이)` shape로 만들어줌.
 
 ## 2.7 토큰 임베딩 만들기
-- 토큰 ID를 임베딩 표에서 조회하면 텐서의 모양이 어떻게 바뀌는가?
+> 토큰 ID를 임베딩 표에서 조회하면 텐서의 모양이 어떻게 바뀌는가?
+``` mermaid
+flowchart LR
+    A["2.6 슬라이딩 윈도<br/>입력 ID 텐서 만들기"] --> X[/"① 입력: 토큰 ID<br/>모양 B × T, 정수"/]
+    subgraph GPT["GPTModel 안쪽 (Day 7에서 forward 구현)"]
+        direction LR
+        L["② 2.7 토큰 임베딩<br/>ID마다 숫자 묶음 읽어 오기"]
+        P["2.8 위치 임베딩을 더함"]
+        N["이후 블록들"]
+        L --> P --> N
+    end
+    X --> L
+    L -.->|"③ 결과"| Y(["토큰 임베딩<br/>모양 B × T × D, 실수"])
 
-## 2.8 단어 위치 인코딩하기
-- 순서 정보를 따로 넣어야 하는 이유는 무엇인가? 이 프로젝트의 위치 임베딩은 토큰 임베딩과 어떻게 합쳐지는가?
+    classDef highlight fill:#fef3c7,stroke:#d97706,color:#78350f
+    class L highlight
+```
+- 배경
+  - 모델은 숫자를 곱하거나 더하는 기계
+  - 토큰 ID로 구성된 입력은 곧 번호표임 → 크기나 거리에 뜻이 없어서 그대로 계산하는 것이 의미 없음
+  - 모델의 첫 단계에서 ID를 의미 있는 숫자 묶음(임베딩 벡터)으로 바꿈
+- 용어 정리
+  - **임베딩 테이블** : 토큰마다 임베딩 벡터가 한 줄씩 적힌 표(V x D). 모델에 1 개 존재
+  - **임베딩 벡터** : 임베딩 테이블의 한 줄(실수 D 개). 토큰 하나당 1 개
+  - **토큰 임베딩** : 임베딩 벡터를 B x T개 엮은 묶음. 입력마다 새로 1 개
+- 작동 순서
+  ``` mermaid
+  flowchart LR
+    X["① 입력 ID<br/>2 × 4"] --> L["③ ID번 줄 복사"]
+    W["② 임베딩 테이블<br/>300 × 3"] --> L
+    L --> Y["④ 토큰 임베딩<br/>2 × 4 × 3"]
+
+    classDef data fill:#F1EFE8,stroke:#888780,color:#444441
+    classDef op fill:#FAEEDA,stroke:#854F0B,color:#633806
+    class X,W,Y data
+    class L op
+  ```
+  ``` mermaid
+  flowchart LR
+    subgraph IN["① 입력 ID · B × T"]
+      direction TB
+      i1["[1,1] 240"]
+      i2["[1,2] 185"]
+      i3["[1,3] 160"]
+      i4["[1,4] 270"]
+      j3["[2,3] 240"]
+    end
+
+    subgraph EMB["② 임베딩 테이블 · 300 × 3"]
+      direction TB
+      e1["240번 줄"]
+      e2["185번 줄"]
+      e3["160번 줄"]
+      e4["270번 줄"]
+    end
+
+    subgraph OUT["③ 토큰 임베딩 · B × T × D"]
+      direction TB
+      o1["[1,1] 0.70 · 0.03 · -0.85"]
+      o2["[1,2] 0.33 · 0.54 · 1.97"]
+      o3["[1,3] -0.56 · -0.43 · -0.33"]
+      o4["[1,4] 2.13 · 0.50 · -0.89"]
+      o5["[2,3] 0.70 · 0.03 · -0.85"]
+    end
+
+    i1 --> e1 --> o1
+    i2 --> e2 --> o2
+    i3 --> e3 --> o3
+    i4 --> e4 --> o4
+    j3 --> e1 --> o5
+
+    classDef id fill:#F1EFE8,stroke:#888780,color:#444441
+    classDef row fill:#FAEEDA,stroke:#854F0B,color:#633806
+    classDef vec fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    class i1,i2,i3,i4,j3 id
+    class e1,e2,e3,e4 row
+    class o1,o2,o3,o4,o5 vec
+  ```
+  - **모양 규칙** : 입력 모양 뒤에 D가 하나 더 붙음 → (4, 32)가 (4, 32, 64)가 됨
+  - **같은 ID는 같은 값** : 동일 토큰이 두 번 등장하면, 각각 변환됨. 조회는 위치나 주변 토큰을 참고하지 않고 ID만 봄 (동일 토큰 혹은 위치 정보는 아래의 위치 임베딩이 더해줌)
+
+## 2.8 위치 임베딩
+> 순서 정보를 따로 넣어야 하는 이유는 무엇인가? 이 프로젝트의 위치 임베딩은 토큰 임베딩과 어떻게 합쳐지는가?
+``` mermaid
+flowchart LR
+    A["2.7 토큰 임베딩<br/>무슨 토큰인가"] --> Y(["① 토큰 임베딩<br/>모양 B × T × D"])
+    N[/"② 위치 0, 1, ..., T-1"/] --> L["③ 위치 임베딩 테이블에서<br/>위치마다 줄 읽기"]
+    W[("위치 임베딩 테이블<br/>context_length × D")] --> L
+    L --> P(["④ 위치 임베딩<br/>모양 T × D<br/>몇 번째 위치인가"])
+    Y --> S["⑤ 더하기<br/>T × D를 B개 묶음 모두에 똑같이"]
+    P --> S
+    S --> O(["⑥ 블록들이 받는 입력<br/>모양 B × T × D"])
+
+    classDef highlight fill:#fef3c7,stroke:#d97706,color:#78350f
+    class L,S highlight
+```
+- **토큰 임베딩** : **무슨 토큰인가**에 대한 정보만 담음
+- **위치 임베딩** : **몇 번째 칸인가**를 숫자 묶음으로 만들어 토큰 임베딩에 더하는 단계
+- 필요성
+  - 우리가 하고 싶은 것 : 순서, 위치 정보를 반영하기 (문장 성분으로서의 의미 등을 반영)
+  - 질문: 계산이 칸의 순서를 알 수 있는가? → 다양한 방법 존재
+    - ① 앞 칸의 결과를 다음 칸에 넘기는가?
+      - 예 → 순서 정보가 생김 (순차 계산하는 방식)
+      - 아니오 (병렬 계산) → ②로 감.
+    - ② 칸마다 다른 가중치를 쓰는가?
+      - 예 → 순서 정보가 생김. (MNIST의 Affine)
+      - 아니오 (같은 가중치) → GPT가 여기에 해당함.
+- 정의
+  - **위치** : 입력 샘플 안에서 토큰이 놓인 순번
+  - **위치 임베딩 테이블** : 위치마다 임베딩 벡터가 한 줄씩 적힌 표. 토큰 임베딩 테이블과는 별개 (T, D)
+- 작동 순서
+  - 1. 위치 임베딩 테이블에서 ID에 해당하는 임베딩 벡터들을 읽어옴
+  - 2. 토큰 임베딩에 위치 임베딩을 더함 → 같은 ID의 토큰이라도, 위치에 따라 값이 달라짐
+- 입력에 위치 벡터를 더하는 방식 선택 이유
+  ``` mermaid
+  flowchart TB
+    subgraph C1["경우 1 · GPT: 먼저 위치 숫자를 더하고, 공유 가중치 행렬 하나를 곱함"]
+        direction TB
+        b0[/"① 위치 1의 토큰 임베딩<br/>3, 1"/]
+        a0[/"① 위치 0의 토큰 임베딩<br/>1, 2"/]
+        b1["② 위치 1의 위치 임베딩을 더함<br/>+ 2, 0"]
+        a1["② 위치 0의 위치 임베딩을 더함<br/>+ 0.5, -1"]
+        b2(["5, 1"])
+        a2(["1.5, 1"])
+        W["③ 공유 가중치 행렬 하나, 2 0 / 1 1<br/>두 위치가 같이 씀"]
+        ra(["④ 위치 0의 결과<br/>4, 1"])
+        rb(["④ 위치 1의 결과<br/>11, 1"])
+        b0 --> b1 --> b2 --> W
+        a0 --> a1 --> a2 --> W
+        W --> ra
+        W --> rb
+    end
+    subgraph C2["경우 2: 더하는 단계 없음. 위치마다 다른 가중치 행렬을 곱함"]
+        direction TB
+        c0[/"① 위치 0의 토큰 임베딩<br/>1, 2"/]
+        d0[/"① 위치 1의 토큰 임베딩<br/>3, 1"/]
+        c1["③ 위치 0 전용 가중치 행렬<br/>2 0 / 1 1"]
+        d1["③ 위치 1 전용 가중치 행렬<br/>0 1 / 1 0"]
+        rc(["④ 위치 0의 결과<br/>4, 2"])
+        rd(["④ 위치 1의 결과<br/>1, 3"])
+        c0 --> c1 --> rc
+        d0 --> d1 --> rd
+    end
+    classDef pos fill:#fef3c7,stroke:#d97706,color:#78350f
+    class a1,b1,c1,d1 pos
+  ```
+  - 경우 1에서는 **위치 임베딩 (T,D)**, **가중치 행렬 (D,D)**만 필요 → 총 6,144 개 (Smoke 기준)
+  - 경우 2에서는 **위치 임베딩 없음**, **가중치 행렬 (T,D,D)** 필요 → 총 131,072 개 (Smoke 기준)
 
 ## 2.9 요약
-- 짧은 문장을 택해 **텍스트 → 토큰 → ID → 입력/정답 창 → 임베딩**의 흐름을 한 번 설명한다.
+> **텍스트 → 토큰 → ID → 입력/정답 창 → 임베딩**의 흐름
+``` mermaid
+flowchart TB
+    CORP[/"학습 글"/]
+
+    subgraph BPE["BPETokenizer: 글 ↔ ID"]
+        direction LR
+        BTR["train<br/>어휘 만들기, 학습 전 미리 한 번<br/>자주 붙는 바이트 쌍을 병합"]
+        VOC[("BPE 어휘<br/>토큰 ↔ ID 대응표, 병합 순서")]
+        ENC["encode<br/>글 → 토큰 → ID"]
+        BTR --> VOC --> ENC
+    end
+
+    IDS(["ID 줄<br/>길이 N, 정수"])
+
+    subgraph LOADER["create_dataloader_v1: ID 줄 → 배치"]
+        direction LR
+        DS["GPTDatasetV1<br/>슬라이딩 윈도<br/>창 길이 T, 정답은 한 칸 뒤"]
+        DL["DataLoader<br/>B개씩 묶기"]
+        DS --> DL
+    end
+
+    X(["입력 ID<br/>모양 B × T, 정수"])
+    Y(["정답 ID<br/>모양 B × T, 정수"])
+
+    subgraph GPT["GPTModel: 입력 ID를 받아 점수를 내놓음"]
+        TT[("토큰 임베딩 테이블<br/>V × D")]
+        PT[("위치 임베딩 테이블<br/>context_length × D")]
+        TE["tok_emb, nn.Embedding<br/>토큰 임베딩<br/>모양 B × T × D"]
+        PE["pos_emb, nn.Embedding<br/>위치 임베딩<br/>모양 T × D"]
+        ADD["더하기<br/>모양 B × T × D"]
+        REST["이후 층들<br/>trf_blocks, final_norm, out_head"]
+        TT --> TE --> ADD
+        PT --> PE --> ADD
+        ADD --> REST
+    end
+
+    SC(["점수<br/>모양 B × T × V"])
+
+    subgraph TRAIN["학습 (train.py)"]
+        direction LR
+        LOSS["calc_loss_batch<br/>점수와 정답을 비교해 손실 계산"]
+        OPT["optimizer<br/>손실로 가중치 갱신"]
+        LOSS --> OPT
+    end
+
+    CORP --> BPE
+    BPE --> IDS --> LOADER
+    LOADER --> X
+    LOADER --> Y
+    X --> TE
+    X -.->|"입력 길이 T로 위치를 정함"| PE
+    REST --> SC --> TRAIN
+    Y --> TRAIN
+    TRAIN -.->|"임베딩 테이블을 포함한 가중치 갱신"| GPT
+
+    classDef later fill:#f3f4f6,stroke:#9ca3af,color:#374151
+    classDef core fill:#fef3c7,stroke:#d97706,color:#78350f
+    class REST,SC,LOSS,OPT later
+    class BTR,VOC,ENC,DS,TT,PT,TE,PE,ADD core
+```
 
 ---
 
