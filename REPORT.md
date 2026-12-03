@@ -36,6 +36,17 @@ text
 판단한 지점과 틀리기 쉬운 부분을 씁니다.
 
 ### 2.1 BPE (`get_pair_counts`, `merge_pair`, `train`)
+- 구현 기록
+  - **병합 방식**: 같은 위치를 두 번 쓰지 않도록, 쌍을 합치면 두 칸 건너뛰었다.
+  - **동률 처리**: 등장 횟수가 같은 쌍 중 어떤 것을 먼저 고를지 train의 규칙을 적용했다.
+    - `key=lambda p: (counts[p], -p[0], -p[1])`
+  - **새 토큰 등록**: ID 쌍 자체가 아니라 두 토큰의 byte를 이어 붙여 사전에 넣었다.
+    - `new_bytes = self.id_to_token[pair[0]] + self.id_to_token[pair[1]]`
+  - **확인 결과**: tests/test_bpe.py의 17개 테스트가 통과했다. 
+- 고민 지점
+  - 내가 저장해야 하는 데이터는 무엇인지, 어떤 변수에 어떤 데이터를 저장해서 활용할지 등을 고민해야 했다. 
+  - ID pair와 새로운 ID, token bytes의 관계를 계속 그려야 했다.
+  
 ### 2.2 Dataset (`GPTDatasetV1`)·Embedding
 ### 2.3 Attention (single-head, causal multi-head)
 ### 2.4 Block·GPT (LayerNorm, FeedForward, TransformerBlock, GPTModel, `calc_loss_batch`, generation)
