@@ -25,11 +25,11 @@
 ## Day 3 — Next-token Dataset과 Embedding
 
 1. input과 target이 한 칸 차이인 이유는 무엇인가?
-   - **내 답:** (작성 전)
+   - **내 답:** 모델은 추론을 통해 input의 각 위치 다음에 올 토큰을 예측하고, target은 이러한 예측에 대한 정답을 모아둔 것이다. 따라서 target은 input의 각 토큰들의 다음 위치(한 칸 뒤)를 담고 있어야 한다.
 2. stride를 max_length보다 작게 하면 샘플 수와 겹침이 어떻게 달라지는가?
-   - **내 답:** (작성 전)
+   - **내 답:** stride를 max_length보다 작게 하면 중복으로 포함되는 구간(겹침)이 늘어나고, 이에 따라 샘플 수는 늘어나게 된다.
 3. token embedding과 position embedding은 각각 무엇을 표현하는가?
-   - **내 답:** (작성 전)
+   - **내 답:** token embedding은 ID로 구성된 샘플에서 각 ID의 값을 실질적 의미를 가진 실수 모음인 임베딩 벡터로 변경하는 작업이며, position embedding은 토큰 임베딩으로 만든 데이터에 위치 임베딩 테이블의 벡터들을 더해서 입력값이 위치 정보까지 포함할 수 있도록 하는 것이다.
 
 ## Day 4 — Single-head scaled dot-product attention
 

@@ -14,9 +14,7 @@ class GPTDatasetV1(Dataset):
         self.target_ids = []
 
         token_ids = tokenizer.encode(txt)
-
-        # TODO (약 4줄): 슬라이딩 윈도로 (input, target) 쌍을 만들어 두 리스트에 추가합니다.
-        #
+        
         # GPT는 "현재까지의 token으로 다음 token을 맞히는" 모델이므로
         # target은 input을 한 칸 뒤로 민 것입니다.
         #
@@ -28,7 +26,14 @@ class GPTDatasetV1(Dataset):
         # - target에 한 칸이 더 필요하므로, 마지막 시작 위치에서도
         #   시작 + max_length 위치의 token이 존재해야 합니다.
         # - 각 조각은 torch.tensor로 바꿔 self.input_ids, self.target_ids에 추가합니다.
-        raise NotImplementedError("GPTDatasetV1.__init__의 슬라이딩 윈도 루프를 구현하세요.")
+
+        start = 0
+        while start < len(token_ids) - max_length:
+            _input = torch.tensor(token_ids[start:start + max_length])
+            _target = torch.tensor(token_ids[start + 1:start + max_length + 1])
+            self.input_ids.append(_input)
+            self.target_ids.append(_target)
+            start += stride
 
     def __len__(self):
         return len(self.input_ids)

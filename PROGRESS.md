@@ -83,9 +83,9 @@ flowchart TB
 ## Day 3 — 다음 토큰을 맞히는 데이터 만들기
 
 - [x] **개념 학습:** [2장 학습 노트](study/02-text-data.md)의 입력·정답 쌍과 토큰/위치 임베딩(2.6~2.8)을 본다.
-- [ ] **노트북 미리보기:** Day 3의 짧은 토큰 열에서 입력과 정답이 한 칸 어긋나는 모양을 직접 적어 본다. 배치 확인 셀은 구현 뒤에 실행한다.
-- [ ] **코드 구현:** [`src/dataset.py`](src/dataset.py)의 `GPTDatasetV1.__init__` 슬라이딩 윈도 루프를 작성한다.
-- [ ] **검증·기록:** 노트북 결과와 `python tools/selfcheck.py --day 3`을 확인하고 [REPORT.md](REPORT.md)의 ‘핵심 구현 — Dataset·Embedding’에는 Dataset의 슬라이딩 윈도 구현 판단을 남긴다. 임베딩은 노트북에서 관찰하고, GPT 모델에 연결하는 구현은 Day 7에 한다.
+- [x] **노트북 미리보기:** Day 3의 짧은 토큰 열에서 입력과 정답이 한 칸 어긋나는 모양을 직접 적어 본다. 배치 확인 셀은 구현 뒤에 실행한다.
+- [x] **코드 구현:** [`src/dataset.py`](src/dataset.py)의 `GPTDatasetV1.__init__` 슬라이딩 윈도 루프를 작성한다.
+- [x] **검증·기록:** 노트북 결과와 `python tools/selfcheck.py --day 3`을 확인하고 [REPORT.md](REPORT.md)의 ‘핵심 구현 — Dataset·Embedding’에는 Dataset의 슬라이딩 윈도 구현 판단을 남긴다. 임베딩은 노트북에서 관찰하고, GPT 모델에 연결하는 구현은 Day 7에 한다.
 
 ## Day 4 — 한 번의 어텐션 계산 이해하기
 

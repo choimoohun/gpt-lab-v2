@@ -48,6 +48,15 @@ text
   - ID pair와 새로운 ID, token bytes의 관계를 계속 그려야 했다.
   
 ### 2.2 Dataset (`GPTDatasetV1`)·Embedding
+- 구현 기록
+  - **입력·정답 구성**: `max_length`만큼 입력을 자르고, 정답은 한 칸 뒤에서 시작하도록 잘랐다.
+  - **마지막 구간 처리**: 정답의 마지막 토큰까지 존재하는 시작 위치에서만 샘플을 만들도록 `start < len(token_ids) - max_length`로 제한했다.
+  - **이동 간격**: 샘플을 만든 뒤 시작 위치를 `stride`만큼 옮겼다.
+  - **확인 결과**: `tests/test_dataset.py`의 6개 테스트가 통과했고, 노트북에서 `input[1:] == target[:-1]`가 `True`였다.
+  - **Embedding 관찰**: 노트북 예제에서 토큰 벡터 `(2, 4, 8)`와 위치 벡터 `(4, 8)`를 더해 `(2, 4, 8)`의 입력 벡터를 만들었다. 같은 토큰도 위치가 다르면 더한 결과가 달랐다.
+- 고민 지점
+  - `start`(input 시작 인덱스), `max_length`, `len(token_ids)`의 관계를 잘 생각하고, `input`과 `target`의 범위를 명확히 그릴 수 있어야 했다.
+  
 ### 2.3 Attention (single-head, causal multi-head)
 ### 2.4 Block·GPT (LayerNorm, FeedForward, TransformerBlock, GPTModel, `calc_loss_batch`, generation)
 ### 2.5 분류 (`prepare_for_classification`, `last_token_logits`)
