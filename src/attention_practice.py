@@ -12,8 +12,6 @@ import torch
 
 def scaled_dot_product_attention(queries, keys, values, mask=None, dropout=None):
     """
-    TODO (약 6줄): scaled dot-product attention을 계산합니다.
-
     입력:
         queries, keys, values  (..., T, D)
             Day 4에서는 (B, T, D)로 연습합니다. Day 5에서는 같은 함수에 (B, H, T, D)를 넣어
@@ -40,4 +38,9 @@ def scaled_dot_product_attention(queries, keys, values, mask=None, dropout=None)
     - softmax 축이 마지막 축이 아님             -> 행 합이 1이 아님
     - mask의 True/False를 반대로 사용           -> 미래 weight 테스트 실패
     """
-    raise NotImplementedError("scaled_dot_product_attention을 구현하세요.")
+    attn_scores = queries @ keys.transpose(-2, -1)
+    if mask is not None:
+        attn_scores = attn_scores.masked_fill(mask, -torch.inf)
+    attn_weights = torch.softmax(attn_scores / keys.shape[-1] ** 0.5, dim=-1)
+    context_vec = (attn_weights if dropout is None else dropout(attn_weights)) @ values
+    return context_vec, attn_weights
