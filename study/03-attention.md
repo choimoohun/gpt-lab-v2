@@ -473,6 +473,55 @@ flowchart LR
 ### 3.5.1 코잘 어텐션 마스크 적용하기
 > 각 위치가 참고할 수 있는 범위를 표시하고, 가려진 위치의 softmax 가중치를 확인한다.
 > </br>**Day 4 구현:** `src/attention_practice.py`의 `scaled_dot_product_attention` TODO를 확인한다.
+- **핵심** : 가리는 방법은 softmax 전에 **상삼각 칸의 점수를 −∞(음의 무한대)로 바꾸는 것**
+  ``` mermaid
+  flowchart LR
+    S[("② 점수 ÷√D<br/>(T, T)")]
+    MK["③-0 가리기<br/>상삼각 칸을 −∞로"]
+    M[("마스크<br/>(T, T) True = 가림")]
+    SM["③ softmax<br/>행마다"]
+    A[("가중치 A (T, T)<br/>상삼각 = 0")]
+    SUM["④ 가중합<br/>A × V"]
+    Z([" 문맥 벡터 (T, d_out)"])
+    S --> MK --> SM --> A --> SUM --> Z
+    M --> MK
+    classDef now fill:#f6d365,stroke:#b8860b,color:#000
+    class MK,M now
+  ```
+  - 0이 아닌 −∞를 사용하는 이유 
+    - 점수가 0 → 가린다는 뜻이 아님. 점수에서는 0 이하의 수도 의미가 있음.
+    - softmax 이전에 적용하는 이유 : 분모 예산에 포함되어 행 합이 1보다 작아짐 & 정답 정보가 분모를 통해 새어 들어옴
+- 단계 1 : 마스크 만들기
+  - 마스크 : 가릴 칸을 표시한 (T, T)표 → 가릴 칸이 True임!
+  - 코드 : `torch.triu(torch.,moes(T, T), diagonal=1)` → bool 표로 변환
+    $$
+    \underbrace{\begin{bmatrix} 0 & 1 & 1 \\ 0 & 0 & 1 \\ 0 & 0 & 0 \end{bmatrix}}_{\texttt{triu(ones, diagonal=1)}}
+    \xrightarrow{\ \text{bool}\ }
+    \underbrace{\begin{bmatrix} \text{F} & \text{T} & \text{T} \\ \text{F} & \text{F} & \text{T} \\ \text{F} & \text{F} & \text{F} \end{bmatrix}}_{\text{mask (T, T)},\ \text{True = 가림}}
+    $$
+- 단계 2 : 점수를 −∞로 채우기
+  - 코드 : `masked_fill(mask, -inf)` → mask가 True인 칸만 주어진 값으로 바꾼 새 텐서 반환
+  - 마스킹을 ÷√D 전에 해도 결과는 같음 (−∞를 √D로 나눠도 여전히 −∞이기 때문)
+    $$
+    \underbrace{\begin{bmatrix} 2.121 & -0.707 & 1.414 \\ -2.121 & 0.707 & -1.414 \\ 1.061 & -0.354 & 0.707 \end{bmatrix}}_{S \div \sqrt{2}}
+    \xrightarrow{\ \text{True 칸} \to -\infty\ }
+    \begin{bmatrix} 2.121 & -\infty & -\infty \\ -2.121 & 0.707 & -\infty \\ 1.061 & -0.354 & 0.707 \end{bmatrix}
+    $$
+- 단계 3 : softmax 다시 계산
+  - softmax : 각 칸에 e를 거듭제곱한 뒤, 행의 합으로 나눔
+  - $e^{−∞} = 0$이므로, 마스킹 된 칸은 **분자가 0이 되고, 분모의 합에서도 빠짐**
+- 단계 4 : 가중합
+  - V의 값은 그대로임. 하지만 A의 값에서 마스킹이 반영되어 가중치가 0임
+  - 예시
+    $$
+    \underbrace{\begin{bmatrix} 1 & 0 & 0 \\ 0.056 & 0.944 & 0 \\ 0.514 & 0.125 & 0.361 \end{bmatrix}}_{A\ (3,\,3)}
+    \times
+    \underbrace{\begin{bmatrix} 2 & 1 \\ 0 & -1 \\ 1.5 & 0.5 \end{bmatrix}}_{V\ (3,\,2)}
+    =
+    \underbrace{\begin{bmatrix} 2 & 1 \\ 0.112 & -0.888 \\ 1.570 & 0.570 \end{bmatrix}}_{Z\ (3,\,2)}
+    $$
+
+
 
 ### 3.5.2 드롭아웃으로 어텐션 가중치에 추가적으로 마스킹하기
 - 학습 중의 dropout과 미래를 항상 가리는 코잘 마스크는 목적이 어떻게 다른가?
