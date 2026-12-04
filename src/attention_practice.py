@@ -42,5 +42,5 @@ def scaled_dot_product_attention(queries, keys, values, mask=None, dropout=None)
     if mask is not None:
         attn_scores = attn_scores.masked_fill(mask, -torch.inf)
     attn_weights = torch.softmax(attn_scores / keys.shape[-1] ** 0.5, dim=-1)
-    context_vec = dropout(attn_weights) if dropout else attn_weights @ values
+    context_vec = (attn_weights if dropout is None else dropout(attn_weights)) @ values
     return context_vec, attn_weights
