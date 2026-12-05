@@ -80,4 +80,4 @@ class MultiHeadAttention(nn.Module):
             b, num_tokens, self.d_out
         )
         context_vec = self.out_proj(context_vec)
-        return context_vec, attn_weights if return_attention_weights else context_vec
+        return (context_vec, attn_weights) if return_attention_weights else context_vec
