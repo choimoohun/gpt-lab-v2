@@ -56,8 +56,17 @@ text
   - **Embedding 관찰**: 노트북 예제에서 토큰 벡터 `(2, 4, 8)`와 위치 벡터 `(4, 8)`를 더해 `(2, 4, 8)`의 입력 벡터를 만들었다. 같은 토큰도 위치가 다르면 더한 결과가 달랐다.
 - 고민 지점
   - `start`(input 시작 인덱스), `max_length`, `len(token_ids)`의 관계를 잘 생각하고, `input`과 `target`의 범위를 명확히 그릴 수 있어야 했다.
-  
+
 ### 2.3 Attention (single-head, causal multi-head)
+- 구현 기록 (Day 4: single-head)
+  - **점수 계산**: `keys`의 마지막 두 축만 바꿔 `queries @ keys.transpose(-2, -1)`로 토큰 쌍의 점수를 계산했다.
+  - **미래 위치 차단**: 마스크가 주어지면 `True`인 점수를 softmax 전에 `-inf`로 채웠다. 텐서의 참·거짓을 직접 판단하지 않고 `mask is not None`을 확인했다.
+  - **가중치 계산**: 점수를 `sqrt(D)`로 나누고 마지막 축에 softmax를 적용해, 각 토큰이 참고할 위치들의 가중치 합이 1이 되게 했다.
+  - **출력과 dropout**: dropout이 있으면 가중합에 사용할 가중치에만 적용하고, 반환하는 가중치는 적용 전 값으로 남겼다. `values`는 전치하지 않고 가중치와 곱했다.
+  - **확인 결과**: `tests/test_attention_practice.py`의 10개 테스트가 통과했다.
+- 고민 지점
+  - transpose의 의미 파라미터를 입력하는 과정에서 시행착오가 있었다. 마지막 두 축을 기준으로 전치하고자 할 때, 음의 인덱스로 표현할 수 있다는 사실을 배웠다.
+  - mask의 기본 타입이 True/False로 바로 판단되지 않는다는 사실을 모른 채, `if mask :`와 같은 형태로 None 검사를 하려고 했다. 오류를 경험한 후, `if mask is None :`의 형태로 수정했다.
 ### 2.4 Block·GPT (LayerNorm, FeedForward, TransformerBlock, GPTModel, `calc_loss_batch`, generation)
 ### 2.5 분류 (`prepare_for_classification`, `last_token_logits`)
 
