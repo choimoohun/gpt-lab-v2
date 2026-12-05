@@ -89,9 +89,9 @@ flowchart TB
 
 ## Day 4 — 한 번의 어텐션 계산 이해하기
 
-- [ ] **개념 학습:** [3장 학습 노트](study/03-attention.md)에서 어텐션의 점수·가중치와 미래 위치 차단(3.1~3.4, 3.5.1)을 본다.
-- [ ] **노트북 미리보기:** Day 4의 작은 행렬 예제에서 점수와 softmax 가중치를 손으로 예상한다. 어텐션 함수를 호출하는 셀은 구현 뒤에 실행한다.
-- [ ] **코드 구현:** [`src/attention_practice.py`](src/attention_practice.py)의 `scaled_dot_product_attention`을 작성한다.
+- [x] **개념 학습:** [3장 학습 노트](study/03-attention.md)에서 어텐션의 점수·가중치와 미래 위치 차단(3.1~3.4, 3.5.1)을 본다.
+- [x] **노트북 미리보기:** Day 4의 작은 행렬 예제에서 점수와 softmax 가중치를 손으로 예상한다. 어텐션 함수를 호출하는 셀은 구현 뒤에 실행한다.
+- [x] **코드 구현:** [`src/attention_practice.py`](src/attention_practice.py)의 `scaled_dot_product_attention`을 작성한다.
 - [ ] **검증·기록:** 노트북 결과와 `python tools/selfcheck.py --day 4`를 확인하고 가려진 위치의 가중치와 출력 의미를 [REPORT.md](REPORT.md)의 ‘핵심 구현 — Attention’에 적는다.
 
 ## Day 5 — 여러 head와 미래 정보 차단 확인하기
