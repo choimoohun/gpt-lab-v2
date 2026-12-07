@@ -34,33 +34,21 @@ class MultiHeadAttention(nn.Module):
             "mask", torch.triu(torch.ones(context_length, context_length), diagonal=1))
 
     def forward(self, x, causal_mask=True, return_attention_weights=False):
-        """
-        TODO (약 8줄): head를 나누고, Day 4 함수로 attention을 계산한 뒤, head를 다시 합칩니다.
+        B, T, d_in = x.shape
+        queries = self.W_query(x).view(B, T, self.num_heads, self.head_dim)
+        keys = self.W_key(x).view(B, T, self.num_heads, self.head_dim)
+        values = self.W_value(x).view(B, T, self.num_heads, self.head_dim)
 
-            B, T, d_in = x.shape
-            H, D = self.num_heads, self.head_dim          # self.d_out == H * D
+        queries = queries.transpose(1, 2)
+        keys = keys.transpose(1, 2)
+        values = values.transpose(1, 2)
+        mask = self.mask[:T, :T].bool() if causal_mask else None
 
-            단계                                            기대 shape
-            1) W_query, W_key, W_value                     queries, keys, values 각각 (B, T, d_out)
-            2) head 분리: 각 token의 d_out개 feature를        (B, H, T, D)
-               H개 구간(각 D개)으로 나누고 head 축을 앞으로
-            3) causal_mask가 True이면 self.mask를 bool로 바꿔 [:T, :T]만 사용
-            4) scaled_dot_product_attention 호출            context_vec (B, H, T, D), attn_weights (B, H, T, T)
-               self.dropout을 함께 넘깁니다
-            5) head 결합: 2)의 역순                          (B, T, d_out)
-            6) out_proj                                     (B, T, d_out)
-
-        반환:
-            return_attention_weights=False -> context_vec
-            return_attention_weights=True  -> (context_vec, attn_weights)
-
-        막히면 각 단계 뒤에서 print(t.shape)로 위 표와 대조하세요.
-
-        자주 하는 실수:
-        - (B, T, d_out)을 곧바로 (B, H, T, D)로 view  -> shape는 맞지만 token과 head가 섞임
-                                                        (head 분리 테스트 실패)
-        - mask를 [:T, :T]로 자르지 않음               -> shape 불일치
-        - 결합할 때 축을 바꾼 뒤 바로 view              -> RuntimeError (memory layout 문제)
-        - self.dropout을 넘기지 않음                   -> attention dropout 테스트 실패
-        """
-        raise NotImplementedError("MultiHeadAttention.forward를 구현하세요.")
+        context_vector, attention_weights = scaled_dot_product_attention(queries, keys, values, mask, self.dropout)
+        context_vector = context_vector.transpose(1, 2).contiguous().view(B, T, self.d_out)
+        context_vector = self.out_proj(context_vector)
+    
+        if return_attention_weights:
+            return (context_vector, attention_weights)
+        else :
+            return context_vector

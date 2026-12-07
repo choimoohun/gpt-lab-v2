@@ -58,15 +58,20 @@ text
   - `start`(input 시작 인덱스), `max_length`, `len(token_ids)`의 관계를 잘 생각하고, `input`과 `target`의 범위를 명확히 그릴 수 있어야 했다.
 
 ### 2.3 Attention (single-head, causal multi-head)
-- 구현 기록 (Day 4: single-head)
+- 구현 기록 
   - **점수 계산**: `keys`의 마지막 두 축만 바꿔 `queries @ keys.transpose(-2, -1)`로 토큰 쌍의 점수를 계산했다.
   - **미래 위치 차단**: 마스크가 주어지면 `True`인 점수를 softmax 전에 `-inf`로 채웠다. 텐서의 참·거짓을 직접 판단하지 않고 `mask is not None`을 확인했다.
   - **가중치 계산**: 점수를 `sqrt(D)`로 나누고 마지막 축에 softmax를 적용해, 각 토큰이 참고할 위치들의 가중치 합이 1이 되게 했다.
   - **출력과 dropout**: dropout이 있으면 가중합에 사용할 가중치에만 적용하고, 반환하는 가중치는 적용 전 값으로 남겼다. `values`는 전치하지 않고 가중치와 곱했다.
-  - **확인 결과**: `tests/test_attention_practice.py`의 10개 테스트가 통과했다.
+  - **head 분리**: Q, K, V를 `(B, T, H, D)`로 나눈 뒤 `(B, H, T, D)`로 축을 바꿔, Day 4의 attention 함수를 모든 head에 한 번에 적용했다.
+  - **미래 위치 차단**: 현재 입력 길이 `T`에 맞춰 마스크를 `[:T, :T]`로 자르고, 칸별 bool 텐서로 변환해 전달했다.
+  - **head 결합**: head별 문맥 벡터의 축을 다시 바꾼 뒤 `contiguous().view(B, T, d_out)`로 합치고 `out_proj`를 적용했다.
+  - **확인 결과**: `tests/test_attention_practice.py`의 10개 테스트와 `tests/test_attention.py`의 12개 테스트가 통과했다.
 - 고민 지점
   - transpose의 의미 파라미터를 입력하는 과정에서 시행착오가 있었다. 마지막 두 축을 기준으로 전치하고자 할 때, 음의 인덱스로 표현할 수 있다는 사실을 배웠다.
   - mask의 기본 타입이 True/False로 바로 판단되지 않는다는 사실을 모른 채, `if mask :`와 같은 형태로 None 검사를 하려고 했다. 오류를 경험한 후, `if mask is None :`의 형태로 수정했다.
+  - `view(B, T, H, D)`에서 `H`는 head의 수, `D`는 head 하나의 표현 크기다. 어텐션 계산을 위해 `(B, H, T, D)`로 축을 바꿨다가, 계산 후에는 `(B, T, d_out)`으로 다시 합쳐야 했다.
+  - **출력 투영의 역할**: 처음에는 head별 문맥 벡터를 합친 뒤 `out_proj`를 적용하는 단계를 빠뜨렸다. head를 이어 붙이는 것과, 합쳐진 결과를 `out_proj`로 변환하는 것은 별개의 단계임을 확인했다.
 ### 2.4 Block·GPT (LayerNorm, FeedForward, TransformerBlock, GPTModel, `calc_loss_batch`, generation)
 ### 2.5 분류 (`prepare_for_classification`, `last_token_logits`)
 

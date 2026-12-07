@@ -96,10 +96,10 @@ flowchart TB
 
 ## Day 5 — 여러 head와 미래 정보 차단 확인하기
 
-- [ ] **개념 학습:** [3장 학습 노트](study/03-attention.md)에서 dropout과 여러 head(3.5.2~3.6)의 역할을 구분한다.
-- [ ] **노트북 미리보기:** Day 5의 head 분리·결합 모양을 따라가고, 미래 토큰만 바꾸면 과거 출력은 같을 것이라는 예상을 적는다. 독립적인 `transpose` 예제는 먼저 실행할 수 있다.
-- [ ] **코드 구현:** [`src/attention.py`](src/attention.py)의 `MultiHeadAttention.forward`를 작성한다.
-- [ ] **검증·기록:** 미래 토큰 변경 셀과 mask 전·후 가중치, `python tools/selfcheck.py --day 5`를 확인한다. 예상·실제 출력·이유를 [REPORT.md](REPORT.md)의 ‘검증 결과 — causal mask’에 남긴다.
+- [x] **개념 학습:** [3장 학습 노트](study/03-attention.md)에서 dropout과 여러 head(3.5.2~3.6)의 역할을 구분한다.
+- [x] **노트북 미리보기:** Day 5의 head 분리·결합 모양을 따라가고, 미래 토큰만 바꾸면 과거 출력은 같을 것이라는 예상을 적는다. 독립적인 `transpose` 예제는 먼저 실행할 수 있다.
+- [x] **코드 구현:** [`src/attention.py`](src/attention.py)의 `MultiHeadAttention.forward`를 작성한다.
+- [x] **검증·기록:** 미래 토큰 변경 셀과 mask 전·후 가중치, `python tools/selfcheck.py --day 5`를 확인한다. 예상·실제 출력·이유를 [REPORT.md](REPORT.md)의 ‘검증 결과 — causal mask’에 남긴다.
 
 ## Day 6 — GPT의 반복 블록 조립하기
 

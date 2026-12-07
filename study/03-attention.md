@@ -524,22 +524,262 @@ flowchart LR
 
 
 ### 3.5.2 드롭아웃으로 어텐션 가중치에 추가적으로 마스킹하기
-- 학습 중의 dropout과 미래를 항상 가리는 코잘 마스크는 목적이 어떻게 다른가?
+> 학습 중의 dropout과 미래를 항상 가리는 코잘 마스크는 목적이 어떻게 다른가?
+- **dropout** : 학습 중에 값 일부를 확률 p로 0으로 만들고, 남은 값은 (1 − p)로 나눠 키우는 처리.
+  - 매번 다른 칸을 무작위로 0으로 만듦 
+  - 모델이 특정 연결 하나에 지나치게 기대지 않게 하려는 장치
+  - 과적합을 방지할 수 있음
+- 코잘 마스크와 비교
+  - 코잘 마스트 : 항상 같은 칸, 학습 및 추론 전체에서 사용됨
+  - 드롭 아웃 : 매번 다른 칸, 학습할 때만 사용됨
+- 드롭 아웃 처리 위치 : softmax → 가중치 A → **드롭 아웃 처리** → V와 가중합 계산
+  ``` mermaid
+  flowchart LR
+    S[("② 점수 ÷√D<br/>(T, T)")]
+    MK["미래 가리기 (3.5.1)<br/>상삼각 칸 → −∞<br/>학습·생성 모두"]
+    SM["③ softmax<br/>행마다"]
+    A[("가중치 A (T, T)<br/>행 합 1")]
+    Q{"학습 중인가?"}
+    DR["dropout (3.5.2)<br/>칸마다 확률 p로 0<br/>남은 칸 ÷ (1 − p)"]
+    A2[("A' (T, T)")]
+    SUM["④ 가중합<br/>× V"]
+    Z([" 문맥 벡터 (T, d_out)"])
+    S --> MK --> SM --> A --> Q
+    Q -->|"예 (학습)"| DR --> A2 --> SUM
+    Q -->|"아니오 (생성·평가)"| SUM
+    SUM --> Z
+    classDef now fill:#f6d365,stroke:#b8860b,color:#000
+    classDef done fill:#cfe8cf,stroke:#4a7c4a,color:#000
+    class DR,Q now
+    class MK,SM,SUM done
+  ```
+  - 한 행이 통째로 0이 되어도 괜찮음. softmax 이후 적용되기 때문에 코잘 마스크와 달리 0÷0 같은 계산이 생기지 않음 (NaN 발생 안 함)
+- 계산
+  $$
+  a'_{ij} =
+  \begin{cases}
+  \dfrac{a_{ij}}{1-p} & \text{확률 } 1-p \ (\text{남김}) \\[4pt]
+  0 & \text{확률 } p \ (\text{버림})
+  \end{cases}
+  \qquad
+  \underbrace{A'}_{(T,\,T)} = \Big( \underbrace{A}_{(T,\,T)} \odot \underbrace{\begin{bmatrix} m_{11} & \cdots & m_{1T} \\ \vdots & \ddots & \vdots \\ m_{T1} & \cdots & m_{TT} \end{bmatrix}}_{M\ (T,\,T),\ m_{ij}\in\{0,1\}} \Big) \div (1-p)
+  $$
+  - ⊙는 행렬 곱이 아니라 같은 자리끼리 곱하기
+  - M은 남김표 (1이면 남기고, 0이면 버림)
+- **의문** : 버려지는 칸이 몇 개든 남는 칸은 모두 같은 값 (1−p)로 나눔 → 버려진 개수가 반영되지 않는데 괜찮은가?
+  - **답** : 1회 결과는 원래 값과 다름(흔들림 있음). 하지만 기댓값은 원래 값과 정확히 같음(치우침 없음)
+  - **용어 정리**
+    - **드롭아웃 후 가중치 a′** : a′ = m × a ÷ (1−p) → 값은 0 또는 a/(1−p) 둘 중 하나
+    - **산술평균** : 값들을 모두 더해 개수로 나눈 것
+    - **기댓값 E[·]** : 나올 수 있는 모든 결과에 대해 (결과 값 × 그 결과가 나올 확률)을 모두 더한 것
+      - 실제로 반복해 보지 않아도 확률만으로 계산되는 값
+      - 같은 계산을 아주 많이 반복했을 때, 결과들의 산술평균이 가까워지는 값
+    - **흔들림** : 1회 결과 a′가 원래 값 a와 다른 것
+    - **치우침** : 기댓값과 원래 값의 차이, E[a′] − a. 0이면 "치우침 없음"
+  - **설명**
+    - **① 칸 하나 : 치우침 없음**
+      - 같은 칸을 N번 계산한다고 하면 : 그중 약 N(1−p)번은 남고(값 a/(1−p)), 약 Np번은 버려짐(값 0)
+        $$
+        E[a'] = \frac{\overbrace{N(1-p)}^{\text{남는 횟수}} \times \dfrac{a}{1-p} \;+\; \overbrace{Np}^{\text{버려지는 횟수}} \times 0}{N} = \frac{N \cdot a}{N} = a
+        $$
+      - 남는 횟수는 전체의 (1−p)배뿐이지만, 남았을 때의 값은 1/(1−p)배 → 두 배가 서로 상쇄
+      - (1−p)로 나누지 않으면 : E[a′] = (1−p) × a → 모든 칸이 원래 값보다 작은 쪽으로 치우침
+      - 주의 : 0과 a/(1−p)를 하나씩 더해 2로 나눈 값은 기댓값이 아님. N번 반복하면 두 값이 나오는 횟수가 서로 다르기 때문
+    - **② 행 합 : 1회 결과는 1이 아니지만, 기댓값은 1**
+      - 합의 기댓값 = 각 칸 기댓값의 합
+        $$
+        E\Big[\sum_{j=1}^{T} a'_j\Big] = \sum_{j=1}^{T} E[a'_j] \overset{①}{=} \sum_{j=1}^{T} a_j = 1
+        $$
+      - 성립 이유 : 한 행을 N번 계산해 나온 행 합 N개를 모두 더하는 것 = 칸별로 N번치 값을 먼저 모아 더한 뒤 합치는 것. 덧셈 순서만 다름 → 칸끼리 독립인지와 상관없이 성립
+    - **③ 가중합 결과 : 치우침 없음**
+      - 한 번의 계산 안에서 V는 드롭아웃과 무관하게 고정 → ②와 같은 이유로 성립
+        $$
+        E\Big[\sum_{j=1}^{T} a'_j\, v_j\Big] = \sum_{j=1}^{T} E[a'_j]\, v_j = \sum_{j=1}^{T} a_j\, v_j
+        \quad\Rightarrow\quad E[A' \times V] = A \times V
+        $$
+      - 의미 : 학습 시(드롭아웃 켬) 가중합 결과의 기댓값 = 생성 시(드롭아웃 끔) 가중합 결과
+      - → 학습 때 다음 층이 받는 값은 매번 흔들리지만, 평균적으로 받는 값은 생성 때 받는 값과 같음
+      - → 버려진 개수를 따로 세지 않고 (1−p)로 나누기만 해도 괜찮은 이유
+    - **④ (1−p)로 나누는 것이 보장하지 않는 것**
+      - 1회 결과가 원래 값과 같다는 것 : 칸 값, 행 합, 가중합 결과 모두 계산할 때마다 다름(흔들림은 남음)
+      - 가중합 뒤의 결과 : 이후 비선형 처리(softmax, 활성화 함수 등)를 거치면 기댓값이 그대로 보존된다는 보장이 없음
+        → 정확히 성립하는 범위는 ①~③(칸 값, 행 합, 가중합 결과)까지
 
 ### 3.5.3 코잘 어텐션 클래스 구현하기
-- 마스크와 dropout을 모듈 안에서 언제 적용하는지 흐름을 확인한다.
+> 마스크와 dropout을 모듈 안에서 언제 적용하는지 흐름을 확인한다.
+``` mermaid
+flowchart TB
+    subgraph INIT["모듈 생성 때 한 번"]
+        P[("① 학습 파라미터<br/>변환 3개 W_query · W_key · W_value")]
+        D[("② 드롭아웃 부품<br/>비율 p만 저장")]
+        M[("③ 마스크 버퍼<br/>(context_length, context_length)<br/>대각선 위 = 1")]
+    end
+    MODE[/"⑤ 학습 모드 / 평가 모드 전환<br/>모델 바깥에서"/]
+    X[/"입력 (B, T, d_in)"/]
+    subgraph FWD["입력이 들어올 때마다"]
+        S1["변환 3개<br/>Q · K · V (B, T, d_out)"]
+        S2["점수 Q × Kᵀ<br/>(B, T, T)"]
+        S3["④ 마스크를 (T, T)로 잘라<br/>1인 칸 점수 → −∞"]
+        S4["÷√d_out → softmax<br/>(B, T, T)"]
+        Q{"학습 모드인가?"}
+        S5["드롭아웃"]
+        S6["가중합 × V"]
+    end
+    Z([" 문맥 벡터 (B, T, d_out)"])
+    X --> S1 --> S2 --> S3 --> S4 --> Q
+    Q -->|"예"| S5 --> S6
+    Q -->|"아니오"| S6
+    S6 --> Z
+    P --> S1
+    M --> S3
+    D --> S5
+    MODE --> Q
+    classDef now fill:#f6d365,stroke:#b8860b,color:#000
+    classDef done fill:#cfe8cf,stroke:#4a7c4a,color:#000
+    class M,D,S3,Q,S5,MODE now
+    class S1,S2,S4,S6 done
+```
+- 학습모드인지 아닌지는 모델 바깥에서 한 번 판단하고, 함수 호출 자체가 갈림 (`train()`, `eval()`)
+- 마스크는 최대 크기로 만들어두지만, 실제로 들어오는 입력은 더 짧을 수 있음 (생성 등의 상황)
 
 ---
 
 ## 3.6 싱글 헤드 어텐션을 멀티 헤드 어텐션으로 확장하기
-- 여러 head가 같은 입력에서 서로 다른 관계를 보는 구조를 설명한다.
+> 여러 head가 같은 입력에서 서로 다른 관계를 보는 구조를 설명한다.
+- 문제 : **토큰마다 가중치 줄이 하나**
+  - 한 줄 합은 1이라서, 두 상대에게서 정보를 동시에 온전히 가져올 수 없음
+  - 입력 예시 : `철수가 책을 읽는다. 그는`
+    - 토큰 `는`입장 → 바로 앞의 주어인 `그` & 실제 의미를 가진 `철수`에 대한 정보 모두 필요
+    - 가중치가 한 줄 → `그`에 대한 정보만, `철수`에 대한 정보만, 혹은 둘이 섞인 평균을 얻게 됨
+    - 한 쪽에 가중치를 더 주면, 다른 쪽은 그만큼 줄어듦 (합이 1)
+    - 평균이기 때문에, 원래 **두 벡터가 각각 어떤 영향을 줬는지 구별할 수 없음.**
+- 해결 : 줄을 여러 개로
+  - **head** : 변환 → 점수 → 마스크 → softmax → dropout → xV를 한 벌 따로 계산하는 단위
+  - 같은 계산을 여러 벌 따로 돌리고, 결과를 옆으로 이어붙임.
+  - head가 H개면 토큰 하나에 가중치 줄이 H개 생김 → `attn_weights`의 모양 (B, H, T, T)
+  - 첫 번째 head와 두 번째 head에 가중치 줄을 다르게 둠 → 가중치 계산 결과를 이어붙이면, **두 정보가 섞이지 않음**
+  ![멀티헤드 스코어](./references/token1_multihead_score_row.svg)
+  ![멀티헤드 문맥벡터](./references/token1_multihead_softmax_v_concat.svg)
+- head 구분 위치 : "변환" 직후
+  ``` mermaid
+  flowchart LR
+    IN[/"입력<br/>(B, T, 64)"/]
+    T1["① 변환 3개<br/>query·key·value<br/>각각 (B, T, 64)"]
+    SP["② head 나누기<br/>64개 → 16개씩 4묶음<br/>(B, 4, T, 16)"]
+    AT["③ Day 4 함수<br/>점수·마스크·softmax·dropout·×V<br/>head 4개를 동시에"]
+    W[("가중치<br/>(B, 4, T, T)")]
+    CB["④ head 합치기<br/>16개×4 → 64개<br/>(B, T, 64)"]
+    OP["⑤ out_proj<br/>64 → 64<br/>(B, T, 64)"]
+    OUT(["어텐션 출력<br/>(B, T, 64)"])
+    IN --> T1 --> SP --> AT --> CB --> OP --> OUT
+    AT --> W
+    classDef now fill:#f6d365,stroke:#b8860b,color:#000
+    classDef done fill:#cfe8cf,stroke:#4a7c4a,color:#000
+    class SP,CB,OP now
+    class T1,AT done
+  ```
+- 두 가지 구현 방식 비교
+  ``` mermaid
+  flowchart TB
+    subgraph A["3.6.1 작은 모듈 여러 개"]
+        A0[/"입력 (B, T, 64)"/] --> A1["head 1 모듈<br/>변환 64→16 + 어텐션"]
+        A0 --> A2["head 2 모듈"]
+        A0 --> A3["head 3 모듈"]
+        A0 --> A4["head 4 모듈"]
+        A1 --> AC["이어 붙이기<br/>(B, T, 64)"]
+        A2 --> AC
+        A3 --> AC
+        A4 --> AC
+    end
+    subgraph B["3.6.2 큰 가중치 하나"]
+        B0[/"입력 (B, T, 64)"/] --> B1["변환 64→64<br/>한 번"]
+        B1 --> B2["나누기<br/>(B, 4, T, 16)"]
+        B2 --> B3["어텐션 한 번 호출<br/>head 4개 동시에"]
+        B3 --> B4["합치기 (B, T, 64)"]
+        B4 --> B5["out_proj"]
+    end
+  ```
 
 ### 3.6.1 여러 개의 싱글 헤드 어텐션 층 쌓기
-- 독립적인 head들을 각각 만든 뒤 결과를 결합하는 방식의 구성 요소를 살핀다.
+> 독립적인 head들을 각각 만든 뒤 결과를 결합하는 방식의 구성 요소를 살핀다.
+- 여러 개의 싱글헤드 : 같은 양의 가중치를 head별로 작은 모듈 H개에 나눠 담은 것
+- D의 의미 변화 : 여기서 D는 d_out이 아닌, d_out ÷ H를 의미, sqrt(D)도 이 새로운 D를 사용
+``` mermaid
+flowchart LR
+    X[/"입력 X<br/>'철수' '가' '그'<br/>(3, 2)"/]
+    subgraph M1["① head 1 모듈"]
+        W1[("자기 W 3개<br/>각각 2→2")]
+        C1["변환 → 점수 → 마스크<br/>→ softmax → ×V"]
+    end
+    subgraph M2["② head 2 모듈"]
+        W2[("자기 W 3개<br/>각각 2→2")]
+        C2["변환 → 점수 → 마스크<br/>→ softmax → ×V"]
+    end
+    Z1(["head 1 출력 (3, 2)"])
+    Z2(["head 2 출력 (3, 2)"])
+    CAT["③ 마지막 축으로 이어 붙이기"]
+    OUT(["결과 (3, 4)"])
+    X --> C1 --> Z1 --> CAT
+    X --> C2 --> Z2 --> CAT
+    W1 --> C1
+    W2 --> C2
+    CAT --> OUT
+    classDef now fill:#f6d365,stroke:#b8860b,color:#000
+    class CAT now
+```
+- 표현식 : head의 번호를 위첨자 (h)로 적음
+  $$
+  Q^{(h)} = \underbrace{X}_{(T,\,d_{in})} \times \underbrace{W_q^{(h)}}_{(d_{in},\,D)},\qquad
+  Z^{(h)} = \mathrm{softmax}\!\left(\frac{\mathrm{mask}\big(Q^{(h)} K^{(h)\top}\big)}{\sqrt{D}}\right) V^{(h)} \;:\; (T,\,D)
+  $$
+
+  $$
+  \text{토큰 } i \text{의 출력 줄} =
+  \Big[\; \underbrace{— z^{(1)}_i —}_{D\text{개}} \;\Big|\; \underbrace{— z^{(2)}_i —}_{D\text{개}} \;\Big|\; \cdots \;\Big|\; \underbrace{— z^{(H)}_i —}_{D\text{개}} \;\Big] \;:\; H \times D \text{개}
+  $$
 
 ### 3.6.2 가중치 분할로 멀티 헤드 어텐션 구현하기
-- 표현 차원을 나눠 병렬 계산하고 다시 결합할 때 토큰 축과 head 축이 섞이지 않는지 확인한다.
-- **Day 5 구현:** `src/attention.py`의 `MultiHeadAttention.forward` TODO와 미래 토큰 변경 검증을 확인한다.
+> 표현 차원을 나눠 병렬 계산하고 다시 결합할 때 토큰 축과 head 축이 섞이지 않는지 확인한다.
+> <br/> **Day 5 구현:** `src/attention.py`의 `MultiHeadAttention.forward` TODO와 미래 토큰 변경 검증을 확인한다.
+- 가중치 분할 : head마다 따로 갖고 있던 W들을 열 방향으로 붙여 큰 W 하나로 만들고, 변환을 한 번에 끝냄
+  ``` mermaid
+  flowchart LR
+    X[/"입력 X<br/>(B, T, d_in)"/]
+    T1["① 큰 변환 한 번<br/>W 3개, 각각 d_in → d_out<br/>(B, T, d_out)"]
+    SP["② head 나누기<br/>(B, H, T, D)"]
+    AT["③ Day 4 함수 한 번<br/>head H개 동시에<br/>(B, H, T, D)"]
+    CB["④ head 합치기<br/>(B, T, d_out)"]
+    OP["⑤ out_proj<br/>(B, T, d_out)"]
+    OUT(["어텐션 출력<br/>(B, T, d_out)"])
+    X --> T1 --> SP --> AT --> CB --> OP --> OUT
+    classDef now fill:#f6d365,stroke:#b8860b,color:#000
+    classDef later fill:#dde6f5,stroke:#5b7bb3,color:#000
+    class T1,SP now
+    class AT,CB,OP later
+  ```
+- **큰 변환** : 행렬 곱에서 출력의 j번째 열은 W의 j번째 열로만 계산됨 → concat로 이어붙여도 괜찮음
+  $$
+  \underbrace{X}_{(T,\,d_{in})} \times
+  \Big[\underbrace{W_q^{(1)}}_{(d_{in},\,D)} \;\Big|\; \underbrace{W_q^{(2)}}_{(d_{in},\,D)} \;\Big|\; \cdots \Big]
+  =
+  \Big[\underbrace{X W_q^{(1)}}_{Q^{(1)}:\,(T,\,D)} \;\Big|\; \underbrace{X W_q^{(2)}}_{Q^{(2)}:\,(T,\,D)} \;\Big|\; \cdots \Big]
+  \;:\; (T,\; H \times D = d_{out})
+  $$
+- **head 나누기** : head마다의 가중치 행렬을 다시 꺼내는 것 → Q, K, V를 각 head마다 계산하기 위해
+  - 단계 1 자르기 : (B, T, d_out) → (B, T, H, D)
+    - 행렬을 또 반으로 나누는 것은 성공
+    - 하지만 T → H 순서로 묶여 있음. 우리가 사용하는 함수는 마지막 두 축이 (T, D)인 행렬로 점수를 계산하므로, (B, H, T, D) 순서가 되어야 함
+  - 단계 2 축 바꾸기 : (B, T, H, D) → (B, H, T, D)
+    - 코드 : `transpose(1, 2)`
+  - 경계 : 단계를 거치지 않고 처음부터 (B, H, T, D)로 바로 자르면 안 됨. 서로 다른 토큰의 조각이 한 head에 섞이는 문제 발생
+- **합치기** : 문맥 벡터를 다시 합쳐서 (B, H, T, D)→ (B, T, d_out)형태로
+  - 축 되돌리기 : head 축과 토큰 축을 다시 바꿔 (B, T, H, D)로 만듦
+  - 나눈 경계를 붙여 읽기 : `contiguous()` → `view()`
+    - contiguous를 하면 실제로 연속된 메모리에 읽는 순서를 맞춰 작성해줌 (transpose는 읽는 규칙만 기록하는 것)
+    - 나누기 때는 쓰지 않고 합치기에서 쓰는 이유 : 여기서 되돌리는 대상이 계산을 통해 만들어진 새로운 텐서임 → head 순서로 쓰여 있기 때문에 바로 view를 하면 오류 발생
+- **out_proj** : head별로 나뉘어 있는 결과를 토큰마다 한 줄로 합친 뒤, 그 줄의 숫자들을 서로 섞어 최종 출력을 만듦
+  - 출력 한 칸 = 입력 d_out개 각각에 가중치를 곱해 더한 값 + bias. 
+  - 토큰마다 따로 계산하고 토큰끼리는 섞지 않음
 
 ---
 
