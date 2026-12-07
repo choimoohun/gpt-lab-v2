@@ -103,7 +103,7 @@ flowchart TB
 
 ## Day 6 — GPT의 반복 블록 조립하기
 
-- [ ] **개념 학습:** [4장 학습 노트](study/04-gpt-model.md)에서 LayerNorm·FeedForward·shortcut·TransformerBlock(4.1~4.5)의 역할을 본다.
+- [x] **개념 학습:** [4장 학습 노트](study/04-gpt-model.md)에서 LayerNorm·FeedForward·shortcut·TransformerBlock(4.1~4.5)의 역할을 본다.
 - [ ] **노트북 미리보기:** Day 6의 블록 경로를 따라가며 입력·출력 모양을 예상한다. 블록·정규화 셀은 구현 뒤에 실행한다.
 - [ ] **코드 구현:** [`src/model.py`](src/model.py)의 `LayerNorm.forward`, `FeedForward`의 `self.layers`, `TransformerBlock.forward`를 작성한다.
 - [ ] **검증·기록:** 노트북 결과와 `python tools/selfcheck.py --day 6`을 확인하고 연결 순서를 [REPORT.md](REPORT.md)의 ‘핵심 구현 — Block·GPT’에 남긴다. 대규모 제거 실험은 필수가 아니다.
