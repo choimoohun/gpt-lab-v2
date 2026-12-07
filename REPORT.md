@@ -73,6 +73,14 @@ text
   - `view(B, T, H, D)`에서 `H`는 head의 수, `D`는 head 하나의 표현 크기다. 어텐션 계산을 위해 `(B, H, T, D)`로 축을 바꿨다가, 계산 후에는 `(B, T, d_out)`으로 다시 합쳐야 했다.
   - **출력 투영의 역할**: 처음에는 head별 문맥 벡터를 합친 뒤 `out_proj`를 적용하는 단계를 빠뜨렸다. head를 이어 붙이는 것과, 합쳐진 결과를 `out_proj`로 변환하는 것은 별개의 단계임을 확인했다.
 ### 2.4 Block·GPT (LayerNorm, FeedForward, TransformerBlock, GPTModel, `calc_loss_batch`, generation)
+- 구현 기록
+  - **LayerNorm**: 각 토큰의 마지막 차원에서 평균과 분산을 구했다. `keepdim=True`로 계산 결과의 차원을 유지하고, `unbiased=False`와 `self.eps`를 사용해 정규화한 뒤 `scale`과 `shift`를 적용했다.
+  - **FeedForward**: `nn.Sequential`에 `Linear(C, 4C) → GELU → Linear(4C, C)`를 순서대로 연결했다. 토큰별 표현을 변환하면서 입력과 출력의 크기는 같게 유지했다.
+  - **TransformerBlock**: `norm1 → attention → dropout`의 결과에 블록 입력을 더하고, 이어서 `norm2 → FeedForward → dropout`의 결과에 첫 번째 덧셈 결과를 더했다.
+  - **확인 결과**: Day 6 자가 점검에서 13개 테스트가 통과했다. 노트북에서는 LayerNorm 출력 평균이 0 근처, 표준편차가 1 근처였고, FFN은 다른 위치의 토큰을 바꿔도 나머지 위치의 출력이 같았다.
+- 고민 지점
+  - **Sequential의 역할**: 층마다 직접 호출하는 대신, 층 객체를 실행 순서대로 넣으면 앞 층의 출력이 다음 층으로 전달된다는 점을 이해했다.
+  - **숏컷에 더할 입력**: 첫 번째 경로에는 블록의 원래 입력을, 두 번째 경로에는 첫 번째 덧셈 결과를 더해야 했다. `shortcut += ...`는 보관한 입력까지 제자리에서 바꿀 수 있어 새 결과를 `x = shortcut + ...`로 받았다.
 ### 2.5 분류 (`prepare_for_classification`, `last_token_logits`)
 
 ---
