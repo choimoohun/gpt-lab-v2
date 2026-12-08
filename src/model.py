@@ -123,8 +123,6 @@ class GPTModel(nn.Module):
 
 def generate_text_simple(model, idx, max_new_tokens, context_size):
     """
-    TODO (약 7줄): greedy 방식으로 max_new_tokens개를 이어 붙입니다.  (교재 4.7)
-
     max_new_tokens번 반복하면서:
       1) idx의 뒤쪽 context_size개만 잘라 model에 넣는다   (context window 초과 방지)
       2) 마지막 위치의 logits만 꺼낸다
@@ -137,4 +135,10 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
     생성 중에는 gradient가 필요 없으므로 torch.no_grad()로 감쌉니다.
     temperature/top-k를 붙인 확장판은 train.py의 generate()로 제공됩니다.
     """
-    raise NotImplementedError("generate_text_simple을 구현하세요.")
+
+    for i in range(max_new_tokens):
+      with torch.no_grad():
+        logits = model(idx[:, -context_size:])
+      argmax = logits[:, -1, :].argmax(dim=-1, keepdim=True)
+      idx = torch.cat((idx, argmax), dim=-1)
+    return idx

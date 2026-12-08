@@ -111,8 +111,8 @@ flowchart TB
 ## Day 7 — GPT 학습과 생성까지 연결하기
 
 - [ ] **개념 학습:** [4장](study/04-gpt-model.md)의 GPT·생성(4.6~4.7)과 [5장](study/05-training.md)의 loss·사전 학습(5.1.1~5.1.3, 5.2, 5.4)을 본다.
-- [ ] **노트북 미리보기:** Day 7의 전체 계산 흐름과 초기 loss·작은 배치 반복·Smoke 셀에서 무엇을 확인할지 예상한다. 모델을 호출하는 셀은 구현 뒤에 실행한다.
-- [ ] **코드 구현:** [`src/model.py`](src/model.py)의 `GPTModel.forward`·`generate_text_simple`와 [`src/train.py`](src/train.py)의 `calc_loss_batch`를 작성한다.
+- [x] **노트북 미리보기:** Day 7의 전체 계산 흐름과 초기 loss·작은 배치 반복·Smoke 셀에서 무엇을 확인할지 예상한다. 모델을 호출하는 셀은 구현 뒤에 실행한다.
+- [x] **코드 구현:** [`src/model.py`](src/model.py)의 `GPTModel.forward`·`generate_text_simple`와 [`src/train.py`](src/train.py)의 `calc_loss_batch`를 작성한다.
 - [ ] **실행·검증:** `python tools/selfcheck.py --day 7 --trace` → 초기 loss → 같은 작은 배치 반복(tiny-batch overfit) → Smoke 학습 → greedy 생성 순서로 확인한다.
 - [ ] **관찰·기록:** 초기 loss와 `ln(vocab_size)`를 비교하고, Smoke에서 **측정 지점별** 학습·검증 loss와 곡선을 살핀다. 숫자·그래프·생성 예시·설정 선택 이유를 [REPORT.md](REPORT.md)에 남긴다. 학습 여부와 생성 문장의 품질은 다른 질문이다.
 
