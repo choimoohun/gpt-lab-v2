@@ -283,15 +283,166 @@ flowchart TD
 ---
 
 ## 4.6 GPT 모델 만들기
-- 토큰·위치 임베딩, 여러 블록, 최종 정규화, 출력 머리를 지나면 출력 텐서의 축들은 무엇을 뜻하는가?
-- **Day 7 구현:** `GPTModel.forward` TODO를 확인한다.
+> 토큰·위치 임베딩, 여러 블록, 최종 정규화, 출력 머리를 지나면 출력 텐서의 축들은 무엇을 뜻하는가?
+> <br/>>**Day 7 구현:** `GPTModel.forward` TODO를 확인한다.
+
+- 블록의 입구와 출구 다듬기
+  ``` mermaid
+  flowchart LR
+    A[/"① 토큰 ID<br/>(B, T)"/] --> B["② tok_emb 조회<br/>(B, T, C)"]
+    P[/"위치 번호 0 … T-1"/] --> Q["③ pos_emb 조회<br/>(T, C)"]
+    B --> S["④ 더하기 → drop_emb<br/>(B, T, C)"]
+    Q --> S
+    S --> R["⑤ 트랜스포머 블록 × n_layers<br/>(B, T, C)"]
+    R --> N["⑥ final_norm<br/>(B, T, C)"]
+    N --> O["⑦ out_head<br/>(B, T, V)"]
+    O --> L(["logits<br/>(B, T, V)"])
+    classDef new fill:#fde68a,stroke:#b45309,color:#000
+    classDef done fill:#e5e7eb,stroke:#6b7280,color:#000
+    class B,Q,S,N,O new
+    class R done
+  ```
+- **입구 : 토큰 임베딩 + 위치 임베딩**
+  $$
+  \underbrace{x_{b,t}}_{(C)} \;=\; \underbrace{\text{tok\_emb}\big[\,\text{id}_{b,t}\,\big]}_{\text{토큰 ID 번째 행, (C)}} \;+\; \underbrace{\text{pos\_emb}\big[\,t\,\big]}_{\text{t 번째 행, (C)}}
+  $$
+  - 위치 행렬은 서로 다른 샘플에 똑같이 더해짐 (토큰 행렬은 조회된 내용으로 구성됨)
+  - 위치는 0~T-1까지만 사용됨. 위치 테이블 전체는 context_length까지 존재. 실제 T는 이보다 작을 수 있음
+  - 같은 토큰도 위치가 다르면 다른 벡터가 됨 (서로 다른 위치 벡터가 더해지기 때문)
+  - `tok_emb` : 토큰 임베딩 테이블. 크기 (V, C)
+  - `pos_emb` : 위치 임베딩 테이블. 크기 (context_length, C)
+  - 각 임베딩 벡터는 무작위 값에서 시작 → 학습하면서 바뀌는 파라미터
+  - 둘의 합산 후, `drop_emb`를 거침(dropout)
+- **블록 반복**
+  - nn.Sequential의 반복 : norm1 → att → dropout → shortcut → norm2 → ff → dropout → shortcut
+  - 각 블록은 (B, T, C) 형태의 행렬을 입력받아 동일한 형태로 출력
+  - 각 블록은 자기만의 가중치를 따로 가짐
+- **출구 : final_norm → out_head**
+  - `final_norm` : LayerNorm 하나. 마지막 블록 출력을 정규화 함 (B, T, C 그대로)
+  - `out_head` : `nn.Linear(C, V, bias=False)`. 저장된 가중치는 (V, C)
+  - 한 칸의 점수 **logit**(out_head 결과)은 "위치의 최종 벡터"와 "토큰 v의 행"을 내적한 값 (softmax 거치기 전)
+- **final_norm**
+  - 이 모델은 정규화를 각 경로의 입구에서만 하는 방식(pre-LN) → 마지막 블록이 내보내는 값은 한 번도 정규화되지 않은 합
+    ``` mermaid
+    flowchart LR
+      subgraph PRE["Pre-LN · 이 프로젝트, GPT-2"]
+          direction LR
+          A1[/"블록 입력"/] --> N1["norm"] --> F1["어텐션 또는 FF"] --> P1["+ 블록 입력"]
+          A1 -->|정규화 전 값| P1
+          P1 --> O1(["블록 출력<br/>정규화 안 됨"])
+      end
+      subgraph POST["Post-LN · 원조 Transformer 2017"]
+          direction LR
+          A2[/"블록 입력"/] --> F2["어텐션 또는 FF"] --> P2["+ 블록 입력"]
+          A2 --> P2
+          P2 --> N2["norm"] --> O2(["블록 출력<br/>정규화됨"])
+      end
+      classDef key fill:#fde68a,stroke:#b45309,color:#000
+      class O1 key
+    ```
+    - 숏컷은 정규화힉 전 값을 그대로 더함
+    - 블록 출력 = 정규화 안 된 입력 + 경로 결과 → 출력이 정규화 안 됨
+    - 정규화가 없으면? out_head는 bias가 없는 선형 변환 → 입력 벡터 전체를 s배 하면 logits 300 개가 모두 s배 됨 → softmax 결과가 높은 값 위주로 튀게 됨
+- **가중치 공유**
+  - `tok_emb.weight`와 `out_head.weight`의 크기가 둘 다 V x C 
+  - 두 행렬에서 **v번째 행은 모두 토큰 v 전용 벡터**
+  - 모양이 같기 때문에 하나의 행렬을 두 곳에서 같이 쓸 수 있음 → "가중치 공유"
+  - 어휘 수 V가 클수록 이 두 행렬이 전체에서 차지하는 비율이 커져서 절약 효과도 커짐
+
+---
 
 ## 4.7 텍스트 생성하기
-- 마지막 위치에서 다음 토큰을 선택하고 입력에 붙여 반복하는 흐름을 설명한다. 학습 중 모든 위치의 점수를 계산하는 것과 비교한다.
-- **Day 7 구현:** `generate_text_simple` TODO를 확인한다.
+> 마지막 위치에서 다음 토큰을 선택하고 입력에 붙여 반복하는 흐름을 설명한다. 학습 중 모든 위치의 점수를 계산하는 것과 비교한다.
+> <br/>**Day 7 구현:** `generate_text_simple` TODO를 확인한다.
+
+- 텍스트 생성의 과정
+  ``` mermaid
+  flowchart TB
+    P[/"프롬프트 토큰 ID<br/>(B, T)"/] --> C1
+    subgraph LOOP["max_new_tokens번 반복"]
+        direction TB
+        C1["① 뒤쪽 context_size개만 자르기<br/>(B, T) 또는 (B, context_size)"] --> C2["② 모델 호출<br/>logits (B, T, V)"]
+        C2 --> C3["③ 마지막 위치 줄만 꺼내기<br/>(B, V)"]
+        C3 --> C4["④ 점수 1위 토큰 고르기<br/>(B, 1)"]
+        C4 --> C5["⑤ 입력 뒤에 붙이기<br/>(B, T+1)"]
+        C5 -->|다음 바퀴| C1
+    end
+    C5 --> R(["결과<br/>(B, T + max_new_tokens)"])
+  ```
+  - 모델 호출 → 마지막 위치에서 1위 토큰 고르기 → 입력 뒤에 붙이기
+    - 입력의 마지막 위치 다음은 아직 아무도 정하지 않은 칸 
+    - `logits[b, t, :]`는 위치 t 다음에 올 토큰들의 점수 → 마지막 줄의 점수로 그 칸에 올 토큰을 정하고, 정한 토큰을 입력에 붙여 다시 모델에 넣음
+  - **프롬프트(prompt)** : 생성을 시작할 때 주는 앞부분 글 (토큰 ID로 바꿔서 넣음)
+  - `max_new_tokens` : 새로 붙일 토큰의 수 (= 반복 횟수)
+  - `context_size` : 모델에 한 번 넣을 수 있는 최대 토큰 수 (보통 `context_length`를 넘김)
+  - **greedy** : 매번 점수 1위 토큰만 고르는 방식 (무작위성을 섞는 temperature 반영하지 않을 때)
+- 학습과 생성의 차이
+  - 같은 모델과 같은 forward를 사용
+  - 하지만 **다음 토큰을 미리 알고 있느냐**에서 갈림
+    | | 학습 | 생성 |
+    | --- | --- | --- |
+    | 입력 | 정답 문장 전체가 이미 있음 | 프롬프트만 있음 |
+    | 모델 호출 | 샘플 당 1번 | 새 토큰마다 1 번 |
+    | 쓰는 logits | T 줄 전부 (위치마다 정답과 비교) | 마지막 줄만 |
+    | 결과 | loss (5장) | 붙여질 토큰 열 |
+- 단계별 살펴보기
+  - **단계 1 : 자르기**
+    - 입력이 `context_size`보다 길면 **뒤쪽** `context_size`개만 남김 (`idx[:, -context_size]`)
+    - 첫 축(샘플)은 전부 두고, 둘째 축(위치)에서 끝에서부터 `context_size`개를 가져옴
+    - 기준이 뒤쪽인 이유 : 다음 토큰을 정하는 데 가장 가까운 문맥이 필요 & 마지막 토큰이 남아있어야 함
+  - **단계 2 : 모델 호출과 `torch.no_grad()`**
+    - 자른 입력을 `model(...)`에 넣어 logits (B, T, V)를 받음 (이전까지 구현한 `forward` 호출)
+    - `torch.no_grad()`는 이 블록 안에서 일어난 계산의 기울기 정보를 기록하지 않게 하는 장치 (`requires_grad=False`)
+    - 기울기 정보는 역전파(학습)할 때만 필요하고, 생성은 가중치를 바꾸지 않으므로 기록할 이유가 없음
+    - dropout으로 인해 `model.eval()`은 결과가 달라질 수 있음
+  - **단계 3 : 마지막 줄 꺼내기**
+    - logits (B, T, V)에서 위치 축의 마지막만 꺼내 **(B, V)**를 만듦
+    - 쓰는 법 : `logits[:, -1, :]` 또는 `logits[:, -1]`
+  - **단계 4 : 1위 고르기 argmax**
+    - (B, V)에서 샘플마다 점수가 가장 큰 칸의 번호를 고름 (= 토큰 ID)
+    - 뽑힌 토큰 ID를 **argmax**라고 부름 (argmax는 토큰값이 아닌 자리, ID를 의미)
+    - softmax 전후에서 점수의 순서는 달라지지 않음 → 확률값이 필요 없는 greedy 방식에서는 softmax를 건너뛰어도 됨 (무작위 선택은 확률이 필요함)
+  - **단계 5 : 붙이기**
+    - 원래 `idx` (B, T) 뒤에 4단계에서 뽑은 결과 (B, 1)을 위치 축 방향으로 이어붙여 (B, T+1)을 만듦 
+    - `torch.cat` 함수 → 텐서 여러 개를 한 축 방향으로 이어붙여줌
+
+---
 
 ## 4.8 요약
-- 한 블록의 두 shortcut과 GPT 전체의 반복 구조를 구분해 설명한다. 실제 텐서 모양은 노트북과 `selfcheck --day 7 --trace`에서 확인한다.
+> 한 블록의 두 shortcut과 GPT 전체의 반복 구조를 구분해 설명한다. 실제 텐서 모양은 노트북과 `selfcheck --day 7 --trace`에서 확인한다.
+- 전체 구조 보기 (Smoke 설정 블록 2 개 기준)
+  ``` mermaid
+  flowchart TB
+    E[/"임베딩 합 tok + pos<br/>(B, T, C)"/] --> B1N1
+    subgraph BLK1["trf_blocks[0]"]
+        direction TB
+        B1N1["norm1 → att → drop"] --> B1A["① + 블록 입력"]
+        B1A --> B1N2["norm2 → ff → drop"] --> B1B["② + ① 결과"]
+    end
+    E -.->|숏컷 ①| B1A
+    B1A -.->|숏컷 ②| B1B
+    B1B -->|반복: 출력 = 다음 입력| B2N1
+    subgraph BLK2["trf_blocks[1]"]
+        direction TB
+        B2N1["norm1 → att → drop"] --> B2A["① + 블록 입력"]
+        B2A --> B2N2["norm2 → ff → drop"] --> B2B["② + ① 결과"]
+    end
+    B1B -.->|숏컷 ①| B2A
+    B2A -.->|숏컷 ②| B2B
+    B2B --> F["final_norm → out_head"] --> L(["logits (B, T, V)"])
+    classDef add fill:#fde68a,stroke:#b45309,color:#000
+    class B1A,B1B,B2A,B2B add
+  ```
+- 4장 전체 정리
+  | 절 | 부품 | 입력 → 출력 | 핵심 |
+  | --- | --- | --- | --- |
+  | 4.1 | 전체 구조 | ID (B,T) → logits (B,T,V) | 블록이 모양을 유지해서 반복할 수 있음 |
+  | 4.2 | LayerNorm | (B,T,C) → (B,T,C) | 토큰마다 칸들을 평균 0·분산 1로 맞춘 뒤 scale·shift |
+  | 4.3 | FeedForward | C → 4C → GELU → C | 토큰끼리는 안 섞고 칸끼리 섞음. 비선형 |
+  | 4.4 | 숏컷 | 경로 결과 + 입력 | 경로가 0이어도 입력이 남음. 기울기 1 + ... |
+  | 4.5 | TransformerBlock | (B,T,C) → (B,T,C) | pre-LN, 두 숏컷 모두 정규화 전 값을 더함 |
+  | 4.6 | GPTModel | (B,T) → (B,T,V) | 입구 tok+pos, 출구 final_norm→out_head |
+  | 4.7 | 생성 | (B,T) → (B,T+n) | 마지막 줄 argmax를 붙여 반복 |
 
 ---
 
