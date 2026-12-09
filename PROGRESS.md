@@ -110,18 +110,18 @@ flowchart TB
 
 ## Day 7 — GPT 학습과 생성까지 연결하기
 
-- [ ] **개념 학습:** [4장](study/04-gpt-model.md)의 GPT·생성(4.6~4.7)과 [5장](study/05-training.md)의 loss·사전 학습(5.1.1~5.1.3, 5.2, 5.4)을 본다.
+- [x] **개념 학습:** [4장](study/04-gpt-model.md)의 GPT·생성(4.6~4.7)과 [5장](study/05-training.md)의 loss·사전 학습(5.1.1~5.1.3, 5.2, 5.4)을 본다.
 - [x] **노트북 미리보기:** Day 7의 전체 계산 흐름과 초기 loss·작은 배치 반복·Smoke 셀에서 무엇을 확인할지 예상한다. 모델을 호출하는 셀은 구현 뒤에 실행한다.
 - [x] **코드 구현:** [`src/model.py`](src/model.py)의 `GPTModel.forward`·`generate_text_simple`와 [`src/train.py`](src/train.py)의 `calc_loss_batch`를 작성한다.
-- [ ] **실행·검증:** `python tools/selfcheck.py --day 7 --trace` → 초기 loss → 같은 작은 배치 반복(tiny-batch overfit) → Smoke 학습 → greedy 생성 순서로 확인한다.
-- [ ] **관찰·기록:** 초기 loss와 `ln(vocab_size)`를 비교하고, Smoke에서 **측정 지점별** 학습·검증 loss와 곡선을 살핀다. 숫자·그래프·생성 예시·설정 선택 이유를 [REPORT.md](REPORT.md)에 남긴다. 학습 여부와 생성 문장의 품질은 다른 질문이다.
+- [x] **실행·검증:** `python tools/selfcheck.py --day 7 --trace` → 초기 loss → 같은 작은 배치 반복(tiny-batch overfit) → Smoke 학습 → greedy 생성 순서로 확인한다.
+- [x] **관찰·기록:** 초기 loss와 `ln(vocab_size)`를 비교하고, Smoke에서 **측정 지점별** 학습·검증 loss와 곡선을 살핀다. 숫자·그래프·생성 예시·설정 선택 이유를 [REPORT.md](REPORT.md)에 남긴다. 학습 여부와 생성 문장의 품질은 다른 질문이다.
 
 ## Day 8 — 분류에 재사용하고 실행 규모 넓히기
 
 - [ ] **개념 학습:** [6장 학습 노트](study/06-classification.md)에서 다음 토큰 예측과 감성 분류의 목표·데이터·출력 차이(6.1~6.3, 6.5~6.7)를 본다.
-- [ ] **노트북 미리보기:** Day 8의 분류 흐름을 읽고, 마지막 유효 토큰을 선택해야 하는 이유를 예상한다. 모델을 호출하는 셀은 구현 뒤에 실행한다.
-- [ ] **코드 구현:** [`src/finetune.py`](src/finetune.py)의 `prepare_for_classification`·`last_token_logits`를 작성한다.
-- [ ] **실행·검증:** `python tools/selfcheck.py --day 8` → Smoke 분류 흐름 → Light 사전 학습·분류 → 여건이 되면 Basic 순서로 확인한다. 기본 설정은 [`src/configs.py`](src/configs.py)를 본다.
+- [x] **노트북 미리보기:** Day 8의 분류 흐름을 읽고, 마지막 유효 토큰을 선택해야 하는 이유를 예상한다. 모델을 호출하는 셀은 구현 뒤에 실행한다.
+- [x] **코드 구현:** [`src/finetune.py`](src/finetune.py)의 `prepare_for_classification`·`last_token_logits`를 작성한다.
+- [x] **실행·검증:** `python tools/selfcheck.py --day 8` → Smoke 분류 흐름 → Light 사전 학습·분류 → 여건이 되면 Basic 순서로 확인한다. 기본 설정은 [`src/configs.py`](src/configs.py)를 본다.
 - [ ] **관찰·기록:** Light의 학습·검증 loss와 분류 결과를 측정 지점별로 살피고 [REPORT.md](REPORT.md)에 조건·관찰 정확도·사례를 남긴다. Smoke와 Light는 여러 조건이 함께 달라지므로 단일 변수 효과로 해석하지 않는다.
 
 ## 마무리 — 한 번에 설명할 수 있는지 확인하기
