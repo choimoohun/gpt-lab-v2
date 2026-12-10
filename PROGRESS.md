@@ -118,14 +118,14 @@ flowchart TB
 
 ## Day 8 — 분류에 재사용하고 실행 규모 넓히기
 
-- [ ] **개념 학습:** [6장 학습 노트](study/06-classification.md)에서 다음 토큰 예측과 감성 분류의 목표·데이터·출력 차이(6.1~6.3, 6.5~6.7)를 본다.
+- [x] **개념 학습:** [6장 학습 노트](study/06-classification.md)에서 다음 토큰 예측과 감성 분류의 목표·데이터·출력 차이(6.1~6.3, 6.5~6.7)를 본다.
 - [x] **노트북 미리보기:** Day 8의 분류 흐름을 읽고, 마지막 유효 토큰을 선택해야 하는 이유를 예상한다. 모델을 호출하는 셀은 구현 뒤에 실행한다.
 - [x] **코드 구현:** [`src/finetune.py`](src/finetune.py)의 `prepare_for_classification`·`last_token_logits`를 작성한다.
 - [x] **실행·검증:** `python tools/selfcheck.py --day 8` → Smoke 분류 흐름 → Light 사전 학습·분류 → 여건이 되면 Basic 순서로 확인한다. 기본 설정은 [`src/configs.py`](src/configs.py)를 본다.
-- [ ] **관찰·기록:** Light의 학습·검증 loss와 분류 결과를 측정 지점별로 살피고 [REPORT.md](REPORT.md)에 조건·관찰 정확도·사례를 남긴다. Smoke와 Light는 여러 조건이 함께 달라지므로 단일 변수 효과로 해석하지 않는다.
+- [x] **관찰·기록:** Light의 학습·검증 loss와 분류 결과를 측정 지점별로 살피고 [REPORT.md](REPORT.md)에 조건·관찰 정확도·사례를 남긴다. Smoke와 Light는 여러 조건이 함께 달라지므로 단일 변수 효과로 해석하지 않는다.
 
 ## 마무리 — 한 번에 설명할 수 있는지 확인하기
 
-- [ ] **전체 점검:** 프로젝트 루트에서 `python tools/selfcheck.py --all`을 실행하고 결과를 [REPORT.md](REPORT.md)의 ‘검증 결과’에 기록한다.
-- [ ] **증거 정리:** 관찰 근거가 있는 그래프·숫자·생성/분류 예시와, 각 설정을 선택한 이유·한계·미해결 질문을 [REPORT.md](REPORT.md)에 정리한다. 힌트와 AI를 썼다면 사용 내용과 직접 검증한 방법도 남긴다.
-- [ ] **설명 연습:** text → BPE → Dataset → embedding → attention → GPT → loss/생성 → 분류의 흐름을 코드 없이 설명한다. 자연스러운 문장 생성이나 높은 분류 정확도는 완료 기준이 아니다.
+- [x] **전체 점검:** 프로젝트 루트에서 `python tools/selfcheck.py --all`을 실행하고 결과를 [REPORT.md](REPORT.md)의 ‘검증 결과’에 기록한다.
+- [x] **증거 정리:** 관찰 근거가 있는 그래프·숫자·생성/분류 예시와, 각 설정을 선택한 이유·한계·미해결 질문을 [REPORT.md](REPORT.md)에 정리한다. 힌트와 AI를 썼다면 사용 내용과 직접 검증한 방법도 남긴다.
+- [x] **설명 연습:** text → BPE → Dataset → embedding → attention → GPT → loss/생성 → 분류의 흐름을 코드 없이 설명한다. 자연스러운 문장 생성이나 높은 분류 정확도는 완료 기준이 아니다.

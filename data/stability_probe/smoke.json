@@ -1,0 +1,120 @@
+{
+  "environment": {
+    "device": "mps",
+    "torch": "2.15.0",
+    "seed": 42
+  },
+  "data": {
+    "train_samples": 270,
+    "val_samples": 55,
+    "context": 32
+  },
+  "conditions": {
+    "baseline": {
+      "scale_scores": true,
+      "clip_at_1": true,
+      "epochs": [
+        {
+          "epoch": 1,
+          "train_full_loss": 4.372060175295229,
+          "val_full_loss": 4.392209053039551
+        },
+        {
+          "epoch": 2,
+          "train_full_loss": 3.9297818024953206,
+          "val_full_loss": 4.03391561941667
+        },
+        {
+          "epoch": 3,
+          "train_full_loss": 3.435817511876424,
+          "val_full_loss": 3.606405513936823
+        },
+        {
+          "epoch": 4,
+          "train_full_loss": 3.1537721951802573,
+          "val_full_loss": 3.4287604288621383
+        },
+        {
+          "epoch": 5,
+          "train_full_loss": 2.959912070521602,
+          "val_full_loss": 3.3466699080033737
+        }
+      ],
+      "steps": 335,
+      "preclip_norm_over_1": 109,
+      "preclip_norm_max": 1.3166801929473877,
+      "preclip_norm_mean": 0.937038522691869
+    },
+    "no_scale": {
+      "scale_scores": false,
+      "clip_at_1": true,
+      "epochs": [
+        {
+          "epoch": 1,
+          "train_full_loss": 4.360389511673539,
+          "val_full_loss": 4.384216013821688
+        },
+        {
+          "epoch": 2,
+          "train_full_loss": 3.874615791108873,
+          "val_full_loss": 3.994233478199352
+        },
+        {
+          "epoch": 3,
+          "train_full_loss": 3.3802304144258852,
+          "val_full_loss": 3.597971721128984
+        },
+        {
+          "epoch": 4,
+          "train_full_loss": 3.0743484920925566,
+          "val_full_loss": 3.4450599366968326
+        },
+        {
+          "epoch": 5,
+          "train_full_loss": 2.8462597846984865,
+          "val_full_loss": 3.403080294348977
+        }
+      ],
+      "steps": 335,
+      "preclip_norm_over_1": 156,
+      "preclip_norm_max": 1.534523367881775,
+      "preclip_norm_mean": 1.0033066133954631
+    },
+    "no_clip": {
+      "scale_scores": true,
+      "clip_at_1": false,
+      "epochs": [
+        {
+          "epoch": 1,
+          "train_full_loss": 4.372389620321768,
+          "val_full_loss": 4.392474859411066
+        },
+        {
+          "epoch": 2,
+          "train_full_loss": 3.932408989800347,
+          "val_full_loss": 4.036297048221935
+        },
+        {
+          "epoch": 3,
+          "train_full_loss": 3.43699716285423,
+          "val_full_loss": 3.607174452868375
+        },
+        {
+          "epoch": 4,
+          "train_full_loss": 3.1531582443802444,
+          "val_full_loss": 3.428452578457919
+        },
+        {
+          "epoch": 5,
+          "train_full_loss": 2.9533851235001176,
+          "val_full_loss": 3.3458389498970726
+        }
+      ],
+      "steps": 335,
+      "preclip_norm_over_1": 109,
+      "preclip_norm_max": 1.3286283016204834,
+      "preclip_norm_mean": 0.9373414242445532
+    }
+  },
+  "scope": "Smoke LM, 5 epochs from identical initial weights, batch order and optimizer settings; entire configured validation slice"
+}

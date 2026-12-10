@@ -1,0 +1,88 @@
+{
+  "task": "clf_smoke",
+  "environment": {
+    "python": "3.13.1",
+    "torch": "2.15.0",
+    "device": "mps"
+  },
+  "source_checkpoint": "/Users/hyeonji/Documents/Jungle/gpt-lab-v2/data/smoke_ckpt.pth",
+  "restart": "classification from pretrained backbone; no classification checkpoint exists",
+  "selection": "full validation example-weighted cross entropy after each epoch",
+  "stop": "after original epoch count, 3 consecutive epochs without loss improvement >= 0.002; maximum 20 total epochs",
+  "data": {
+    "train_rows": 2000,
+    "val_rows": 500,
+    "train_batches": 125,
+    "val_batches": 8
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_sample_loss": 0.6894062638282776,
+      "train_sample_acc": 0.528125,
+      "train_sample_count": 320,
+      "val_full_loss": 0.7207353210449219,
+      "val_full_acc": 0.478,
+      "val_count": 500,
+      "best_val_loss": 0.7207353210449219,
+      "best_epoch": 1,
+      "misses": 0,
+      "elapsed_sec": 1.6
+    },
+    {
+      "epoch": 2,
+      "train_sample_loss": 0.6817466497421265,
+      "train_sample_acc": 0.553125,
+      "train_sample_count": 320,
+      "val_full_loss": 0.6993642272949219,
+      "val_full_acc": 0.498,
+      "val_count": 500,
+      "best_val_loss": 0.6993642272949219,
+      "best_epoch": 2,
+      "misses": 0,
+      "elapsed_sec": 0.8
+    },
+    {
+      "epoch": 3,
+      "train_sample_loss": 0.6846195101737976,
+      "train_sample_acc": 0.534375,
+      "train_sample_count": 320,
+      "val_full_loss": 0.7154056625366211,
+      "val_full_acc": 0.476,
+      "val_count": 500,
+      "best_val_loss": 0.6993642272949219,
+      "best_epoch": 2,
+      "misses": 1,
+      "elapsed_sec": 0.7
+    },
+    {
+      "epoch": 4,
+      "train_sample_loss": 0.6764713764190674,
+      "train_sample_acc": 0.55,
+      "train_sample_count": 320,
+      "val_full_loss": 0.6987889785766601,
+      "val_full_acc": 0.532,
+      "val_count": 500,
+      "best_val_loss": 0.6993642272949219,
+      "best_epoch": 2,
+      "misses": 2,
+      "elapsed_sec": 0.8
+    },
+    {
+      "epoch": 5,
+      "train_sample_loss": 0.6714759826660156,
+      "train_sample_acc": 0.565625,
+      "train_sample_count": 320,
+      "val_full_loss": 0.7300127944946289,
+      "val_full_acc": 0.488,
+      "val_count": 500,
+      "best_val_loss": 0.6993642272949219,
+      "best_epoch": 2,
+      "misses": 3,
+      "elapsed_sec": 0.8
+    }
+  ],
+  "outcome": "patience reached",
+  "best_epoch": 2,
+  "best_val_loss": 0.6993642272949219
+}

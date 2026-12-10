@@ -1,0 +1,26 @@
+{
+  "environment": {
+    "device": "mps",
+    "torch": "2.15.0",
+    "seed": 42
+  },
+  "source_checkpoint": "data/light_ckpt.pth (original 5-epoch Light pretraining)",
+  "scope": "Fixed checkpoint, first block, all heads, final query, entire Light configured validation slice; no retraining",
+  "data": {
+    "val_samples": 128,
+    "context": 64,
+    "head_dim": 32
+  },
+  "conditions": {
+    "scaled": {
+      "rows": 512,
+      "mean_largest_weight": 0.05381497364942334,
+      "mean_normalized_entropy": 0.961974537698552
+    },
+    "unscaled": {
+      "rows": 512,
+      "mean_largest_weight": 0.49294022243702784,
+      "mean_normalized_entropy": 0.42722682402757073
+    }
+  }
+}

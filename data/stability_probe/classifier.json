@@ -1,0 +1,156 @@
+{
+  "environment": {
+    "device": "mps",
+    "torch": "2.15.0",
+    "seed": 42
+  },
+  "data": {
+    "train_rows": 4000,
+    "val_rows": 800,
+    "context": 64
+  },
+  "source_checkpoint": "data/light_ckpt.pth (original 5-epoch pretraining)",
+  "scope": "Light classifier, 5 fixed epochs; global dropout p=0.1 vs p=0, same initial weights, shuffle generator, data, steps and full train/validation evaluation; single seed",
+  "conditions": {
+    "dropout_0_1": {
+      "drop_rate": 0.1,
+      "epochs": [
+        {
+          "epoch": 1,
+          "train_full": {
+            "loss": 0.6484963307380677,
+            "accuracy": 0.617,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.6777764296531678,
+            "accuracy": 0.58125,
+            "count": 800
+          }
+        },
+        {
+          "epoch": 2,
+          "train_full": {
+            "loss": 0.6013793907165528,
+            "accuracy": 0.69425,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.6732640719413757,
+            "accuracy": 0.5875,
+            "count": 800
+          }
+        },
+        {
+          "epoch": 3,
+          "train_full": {
+            "loss": 0.5072180485725403,
+            "accuracy": 0.74775,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.7230747842788696,
+            "accuracy": 0.58375,
+            "count": 800
+          }
+        },
+        {
+          "epoch": 4,
+          "train_full": {
+            "loss": 0.43246941804885863,
+            "accuracy": 0.8285,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.6891459798812867,
+            "accuracy": 0.61875,
+            "count": 800
+          }
+        },
+        {
+          "epoch": 5,
+          "train_full": {
+            "loss": 0.3724475872516632,
+            "accuracy": 0.842,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.7718125104904174,
+            "accuracy": 0.6025,
+            "count": 800
+          }
+        }
+      ]
+    },
+    "dropout_0": {
+      "drop_rate": 0.0,
+      "epochs": [
+        {
+          "epoch": 1,
+          "train_full": {
+            "loss": 0.6391934494972229,
+            "accuracy": 0.636,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.6740322303771973,
+            "accuracy": 0.57375,
+            "count": 800
+          }
+        },
+        {
+          "epoch": 2,
+          "train_full": {
+            "loss": 0.5441642158031463,
+            "accuracy": 0.7365,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.6759959983825684,
+            "accuracy": 0.59,
+            "count": 800
+          }
+        },
+        {
+          "epoch": 3,
+          "train_full": {
+            "loss": 0.41140155482292173,
+            "accuracy": 0.81575,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.7467476391792297,
+            "accuracy": 0.6,
+            "count": 800
+          }
+        },
+        {
+          "epoch": 4,
+          "train_full": {
+            "loss": 0.2604246715307236,
+            "accuracy": 0.9175,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 0.8271064567565918,
+            "accuracy": 0.6225,
+            "count": 800
+          }
+        },
+        {
+          "epoch": 5,
+          "train_full": {
+            "loss": 0.1497604677081108,
+            "accuracy": 0.951,
+            "count": 4000
+          },
+          "val_full": {
+            "loss": 1.0794089698791505,
+            "accuracy": 0.6125,
+            "count": 800
+          }
+        }
+      ]
+    }
+  }
+}

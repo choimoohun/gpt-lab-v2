@@ -1,0 +1,23 @@
+{
+  "environment": {
+    "device": "mps",
+    "torch": "2.15.0",
+    "seed": 42
+  },
+  "source_checkpoint": "data/light_ckpt.pth (original 5-epoch Light pretraining)",
+  "scope": "Fixed weights, first block norm1 only; 128 Light validation input windows x 64 tokens; no retraining",
+  "conditions": {
+    "input": {
+      "tokens": 8192,
+      "mean_feature_std": 1.3544775322079659,
+      "max_feature_std": 1.7139339447021484,
+      "mean_abs_feature_mean": 0.10303106578066945
+    },
+    "output": {
+      "tokens": 8192,
+      "mean_feature_std": 1.0171489119529724,
+      "max_feature_std": 1.0277336835861206,
+      "mean_abs_feature_mean": 0.00131636495643761
+    }
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "task": "lm_light",
+  "environment": {
+    "python": "3.13.1",
+    "torch": "2.15.0",
+    "device": "mps"
+  },
+  "source_checkpoint": "/Users/hyeonji/Documents/Jungle/gpt-lab-v2/data/light_ckpt.pth",
+  "original_epochs": 5,
+  "resume_rng": "seed 42 reset; original RNG state not in checkpoint",
+  "selection": "full validation token-weighted cross entropy after each epoch",
+  "stop": "3 consecutive epochs without validation loss improvement >= 0.002; maximum 20 extra epochs",
+  "data": {
+    "train_samples": 1282,
+    "val_samples": 128,
+    "train_batches": 160,
+    "val_batches": 16
+  },
+  "history": [
+    {
+      "epoch": 5,
+      "train_sample_loss": 5.222299194335937,
+      "train_sample_tokens": 2560,
+      "val_full_loss": 5.410187691450119,
+      "val_tokens": 8192,
+      "stage": "loaded checkpoint"
+    },
+    {
+      "epoch": 6,
+      "train_sample_loss": 4.957525062561035,
+      "val_full_loss": 5.210663467645645,
+      "best_val_loss": 5.210663467645645,
+      "best_epoch": 6,
+      "misses": 0,
+      "elapsed_sec": 3.7
+    },
+    {
+      "epoch": 7,
+      "train_sample_loss": 4.7630188941955565,
+      "val_full_loss": 5.081119328737259,
+      "best_val_loss": 5.081119328737259,
+      "best_epoch": 7,
+      "misses": 0,
+      "elapsed_sec": 3.6
+    },
+    {
+      "epoch": 8,
+      "train_sample_loss": 4.618312168121338,
+      "val_full_loss": 4.996676057577133,
+      "best_val_loss": 4.996676057577133,
+      "best_epoch": 8,
+      "misses": 0,
+      "elapsed_sec": 3.5
+    },
+    {
+      "epoch": 9,
+      "train_sample_loss": 4.488729190826416,
+      "val_full_loss": 4.9367272555828094,
+      "best_val_loss": 4.9367272555828094,
+      "best_epoch": 9,
+      "misses": 0,
+      "elapsed_sec": 3.8
+    },
+    {
+      "epoch": 10,
+      "train_sample_loss": 4.379610061645508,
+      "val_full_loss": 4.886856555938721,
+      "best_val_loss": 4.886856555938721,
+      "best_epoch": 10,
+      "misses": 0,
+      "elapsed_sec": 3.5
+    },
+    {
+      "epoch": 11,
+      "train_sample_loss": 4.278005599975586,
+      "val_full_loss": 4.852649629116058,
+      "best_val_loss": 4.852649629116058,
+      "best_epoch": 11,
+      "misses": 0,
+      "elapsed_sec": 3.6
+    },
+    {
+      "epoch": 12,
+      "train_sample_loss": 4.191748714447021,
+      "val_full_loss": 4.82467383146286,
+      "best_val_loss": 4.82467383146286,
+      "best_epoch": 12,
+      "misses": 0,
+      "elapsed_sec": 3.9
+    },
+    {
+      "epoch": 13,
+      "train_sample_loss": 4.118326234817505,
+      "val_full_loss": 4.809229761362076,
+      "best_val_loss": 4.809229761362076,
+      "best_epoch": 13,
+      "misses": 0,
+      "elapsed_sec": 3.4
+    },
+    {
+      "epoch": 14,
+      "train_sample_loss": 4.055696249008179,
+      "val_full_loss": 4.800638884305954,
+      "best_val_loss": 4.800638884305954,
+      "best_epoch": 14,
+      "misses": 0,
+      "elapsed_sec": 3.5
+    },
+    {
+      "epoch": 15,
+      "train_sample_loss": 3.9823776721954345,
+      "val_full_loss": 4.789274036884308,
+      "best_val_loss": 4.789274036884308,
+      "best_epoch": 15,
+      "misses": 0,
+      "elapsed_sec": 3.7
+    },
+    {
+      "epoch": 16,
+      "train_sample_loss": 3.922891616821289,
+      "val_full_loss": 4.783587664365768,
+      "best_val_loss": 4.783587664365768,
+      "best_epoch": 16,
+      "misses": 0,
+      "elapsed_sec": 3.5
+    },
+    {
+      "epoch": 17,
+      "train_sample_loss": 3.863088846206665,
+      "val_full_loss": 4.7829714715480804,
+      "best_val_loss": 4.783587664365768,
+      "best_epoch": 16,
+      "misses": 1,
+      "elapsed_sec": 3.3
+    },
+    {
+      "epoch": 18,
+      "train_sample_loss": 3.8088932991027833,
+      "val_full_loss": 4.787792235612869,
+      "best_val_loss": 4.783587664365768,
+      "best_epoch": 16,
+      "misses": 2,
+      "elapsed_sec": 3.5
+    },
+    {
+      "epoch": 19,
+      "train_sample_loss": 3.765222454071045,
+      "val_full_loss": 4.788114219903946,
+      "best_val_loss": 4.783587664365768,
+      "best_epoch": 16,
+      "misses": 3,
+      "elapsed_sec": 3.4
+    }
+  ],
+  "outcome": "patience reached",
+  "best_epoch": 16,
+  "best_val_loss": 4.783587664365768
+}

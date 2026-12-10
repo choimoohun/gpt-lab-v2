@@ -1,0 +1,23 @@
+{
+  "environment": {
+    "device": "mps",
+    "torch": "2.15.0",
+    "seed": 42
+  },
+  "scope": "Original Smoke 1-epoch checkpoint; first block, all heads, final query, full configured validation slice; fixed weights, no retraining",
+  "val_samples": 55,
+  "head_dim": 16,
+  "token_context": 32,
+  "conditions": {
+    "scaled": {
+      "rows": 220,
+      "mean_largest_weight": 0.06084205462512645,
+      "mean_normalized_entropy": 0.982722806930542
+    },
+    "unscaled": {
+      "rows": 220,
+      "mean_largest_weight": 0.2405470748855309,
+      "mean_normalized_entropy": 0.7743928451429714
+    }
+  }
+}
